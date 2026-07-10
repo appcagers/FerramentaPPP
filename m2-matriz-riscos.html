@@ -1,0 +1,3336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Matriz de Alocação de Riscos — PPP/RS · CAGE/SEFAZ-RS</title>
+
+<!-- ══ EMBED MODE — detecção precoce (antes do CSS carregar) ══ -->
+<script>
+  (function() {
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('embed-mode');
+    }
+  })();
+</script>
+<style id="embed-overrides">
+  /* Quando carregado dentro do shell (?embed=1), oculta cromos redundantes */
+  html.embed-mode .header,
+  html.embed-mode .nav { display: none !important; }
+  html.embed-mode body { padding-top: 0 !important; margin-top: 0 !important; }
+  html.embed-mode main,
+  html.embed-mode .container,
+  html.embed-mode .main-container { padding-top: 16px !important; }
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<link rel="stylesheet" href="comum.css">
+<style>
+:root {
+  /* ── Paleta institucional CAGE/SEFAZ-RS (canônica, alinhada com index.html) ── */
+  --cage-azul:    #003366;   /* azul institucional (uso restrito a ranking público) */
+  --cage-azul-claro: #1A4D80;
+
+  /* ── Neutros ── */
+  --cinza-header: #4A4A4A;
+  --cinza-bg:     #EAEAEA;
+
+  /* ── Semafóricos ── */
+
+  /* ── Cores de alocação de risco (Excel original — mantidas como tokens semânticos) ── */
+  --pub: #1F4E79;
+  --pub-bg: #D6E4F0;
+  --pub-border: #9DBEDB;
+  --comp: #C65911;
+  --comp-bg: #FCE4D6;
+  --comp-border: #F4B084;
+  --priv: #385723;
+  --priv-bg: #E2EFDA;
+  --priv-border: #A9D08E;
+  --na: #6B7280;
+  --na-bg: #F3F4F6;
+
+  /* ── Backgrounds e tipografia ── */
+  --bg: #F5F5F5;
+  --bg-paper: #FAFAFA;
+  --ink: #1A1A1A;
+  --ink-soft: #4A4A4A;
+  --ink-light: #6B7280;
+  --rule: #D9D9D9;
+  --rule-soft: #E8E8E8;
+
+  --shadow-sm: 0 1px 2px rgba(0,51,102,0.06);
+  --shadow: 0 4px 12px rgba(0,51,102,0.08);
+  --shadow-lg: 0 12px 32px rgba(0,51,102,0.12);
+
+  --sans: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+* { margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(11,61,145,0.03), transparent 50%),
+    radial-gradient(circle at 100% 100%, rgba(184,134,11,0.03), transparent 50%);
+  min-height: 100vh;
+}
+
+/* ============ HEADER INSTITUCIONAL ============ */
+.header {
+  background: var(--cinza-header);
+  color: var(--ink);
+  border-bottom: 4px solid var(--cage-mid);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+
+.header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 32px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 28px;
+  align-items: center;
+  min-height: 112px;
+}
+
+.logos-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.logo-gov-rs {
+  height: 64px;
+  width: auto;
+  display: block;
+  background: var(--cage-blue);
+  padding: 8px 14px;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(15,107,94,0.18);
+}
+
+.logo-cage {
+  height: 60px;
+  width: auto;
+  display: block;
+  background: white;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+}
+
+.logo-divider {
+  width: 1px;
+  height: 44px;
+  background: var(--rule);
+}
+
+.header-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.header-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cage-blue);
+  font-weight: 600;
+}
+
+.header-h1 {
+  font-family: var(--slab);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  color: var(--cage-navy);
+}
+
+.header-subtitle {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.header-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.save-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: white;
+  border: 1px solid var(--cage-mid);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--cage-blue);
+}
+
+.save-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cage-mid);
+  box-shadow: 0 0 8px rgba(31,139,124,0.6);
+}
+
+/* ============ NAV TABS ============ */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: var(--cage-blue);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.nav-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 32px;
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+}
+
+.nav-tab {
+  background: transparent;
+  border: none;
+  color: rgba(255,255,255,0.75);
+  padding: 14px 22px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s, background 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-tab:hover {
+  color: white;
+  background: rgba(255,255,255,0.05);
+}
+
+.nav-tab.active {
+  color: white;
+  background: var(--cage-navy);
+}
+
+.nav-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: white;
+}
+
+.nav-tab-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  opacity: 0.65;
+}
+
+/* ============ MAIN CONTENT ============ */
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+/* !important defende contra cascatas inesperadas de regras sobre <section>
+   ou .tab-content em CSS externos (padrao-visual.css). */
+.tab-content { display: none !important; }
+.tab-content.active { display: block !important; animation: fadeIn 0.3s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============ TYPOGRAPHY ============ */
+.section-title {
+  font-family: var(--slab);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--cage-navy);
+  line-height: 1.15;
+  margin-bottom: 4px;
+}
+
+.section-subtitle {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin-bottom: 32px;
+  max-width: 720px;
+  line-height: 1.6;
+}
+
+.section-rule {
+  height: 1px;
+  background: var(--rule);
+  margin: 24px 0 32px;
+  position: relative;
+}
+
+.section-rule::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 60px;
+  height: 3px;
+  background: var(--cage-azul);
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cage-mid);
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+/* ============ CARDS ============ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 28px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card + .card { margin-top: 16px; }
+
+.card-title {
+  font-family: var(--slab);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--cage-navy);
+  margin-bottom: 4px;
+}
+
+.card-subtitle {
+  font-size: 13px;
+  color: var(--ink-light);
+  margin-bottom: 20px;
+}
+
+/* ============ FORM CONTROLS ============ */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.form-grid-full { grid-column: 1 / -1; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.field-label .req { color: var(--rs-vermelho); }
+
+.field-input,
+.field-select,
+.field-textarea {
+  font-family: var(--sans);
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  background: var(--bg-paper);
+  border-radius: 4px;
+  color: var(--ink);
+  transition: all 0.15s;
+  width: 100%;
+}
+
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+  outline: none;
+  border-color: var(--cage-mid);
+  background: white;
+  box-shadow: 0 0 0 3px rgba(11,61,145,0.1);
+}
+
+.field-textarea {
+  resize: vertical;
+  min-height: 70px;
+  font-family: var(--sans);
+}
+
+.field-hint {
+  font-size: 11px;
+  color: var(--ink-light);
+  font-style: italic;
+}
+
+/* ============ BUTTONS ============ */
+.btn {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--cage-mid);
+  color: white;
+  border-color: var(--cage-mid);
+}
+
+.btn-primary:hover {
+  background: var(--cage-navy);
+  border-color: var(--cage-navy);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+.btn-secondary {
+  background: white;
+  color: var(--cage-navy);
+  border-color: var(--rule);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-paper);
+  border-color: var(--cage-mid);
+}
+
+.btn-gold {
+  background: var(--cage-azul);
+  color: white;
+  border-color: var(--cage-azul);
+}
+
+.btn-gold:hover {
+  background: #001F3F;
+  border-color: #001F3F;
+}
+
+.btn-danger {
+  background: white;
+  color: var(--rs-vermelho);
+  border-color: var(--rule);
+}
+
+.btn-danger:hover {
+  background: #FEF2F2;
+  border-color: var(--rs-vermelho);
+}
+
+.btn-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* ============ PROGRESS BAR ============ */
+.progress-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.progress-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.progress-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.progress-value {
+  font-family: var(--slab);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--cage-navy);
+  letter-spacing: -0.01em;
+}
+
+.progress-track {
+  height: 6px;
+  background: var(--rule-soft);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cage-mid), var(--cage-azul));
+  border-radius: 3px;
+  transition: width 0.4s ease;
+}
+
+/* ============ FILTER BAR ============ */
+.filter-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.filter-bar .field-input {
+  width: 240px;
+}
+
+.filter-pill {
+  background: var(--bg-paper);
+  border: 1px solid var(--rule);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.15s;
+  color: var(--ink-soft);
+}
+
+.filter-pill:hover { border-color: var(--cage-mid); color: var(--cage-mid); }
+
+.filter-pill.active {
+  background: var(--cage-mid);
+  color: white;
+  border-color: var(--cage-mid);
+}
+
+/* ============ RISCOS ============ */
+.risco {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  transition: all 0.2s;
+}
+
+.risco:hover {
+  border-color: var(--cage-mid);
+  box-shadow: var(--shadow);
+}
+
+.risco-header {
+  padding: 18px 22px;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 16px;
+  align-items: center;
+  user-select: none;
+  background: var(--bg-card);
+  transition: background 0.15s;
+}
+
+.risco-header:hover { background: var(--bg-paper); }
+
+.risco-numero {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cage-navy);
+  background: rgba(31,139,124,0.12);
+  border: 1px solid rgba(31,139,124,0.25);
+  padding: 5px 10px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+
+.risco-titulo {
+  font-family: var(--slab);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--cage-navy);
+  letter-spacing: -0.005em;
+}
+
+.risco-status {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 3px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-pub { background: var(--pub-bg); color: var(--pub); }
+.badge-comp { background: var(--comp-bg); color: var(--comp); }
+.badge-priv { background: var(--priv-bg); color: var(--priv); }
+.badge-var { background: #FFF4E5; color: #B45309; }
+.radio-option.checked-var { background: #FFF4E5; border-color: #B45309; color: #B45309; }
+.badge-na { background: var(--na-bg); color: var(--na); }
+
+.badge-desvio {
+  background: #FEF3C7;
+  color: var(--rs-ambar);
+  border: 1px solid #FCD34D;
+}
+
+.badge-pendente {
+  background: #FEE2E2;
+  color: var(--rs-vermelho);
+  border: 1px solid #FECACA;
+}
+
+.badge-ok {
+  background: #DCFCE7;
+  color: var(--priv);
+  border: 1px solid #BBF7D0;
+}
+
+.badge-setor {
+  background: #EDE9FE;
+  color: #5B21B6;
+  border: 1px solid #DDD6FE;
+}
+
+.risco-toggle {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule);
+  transition: all 0.2s;
+}
+
+.risco.open .risco-toggle {
+  background: var(--cage-mid);
+  border-color: var(--cage-mid);
+  color: white;
+  transform: rotate(180deg);
+}
+
+.risco-body {
+  display: none;
+  padding: 0 22px 22px;
+  border-top: 1px solid var(--rule-soft);
+  background: var(--bg-paper);
+}
+
+.risco.open .risco-body { display: block; }
+
+.risco-descricao {
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-style: italic;
+}
+
+.subcategorias {
+  margin: 16px 0;
+}
+
+.subcategoria {
+  background: var(--bg-card);
+  border: 1px solid var(--rule-soft);
+  border-radius: 4px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+
+.subcategoria-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+.subcategoria-titulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.subcategoria-fundamentacao {
+  font-size: 12px;
+  color: var(--ink-light);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.alocacao-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.alocacao-tipica-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+}
+
+.radio-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.15s;
+  background: var(--bg-card);
+  user-select: none;
+}
+
+.radio-option:hover { border-color: var(--cage-mid); }
+
+.radio-option input { display: none; }
+
+.radio-option.checked-pub { background: var(--pub-bg); border-color: var(--pub); color: var(--pub); }
+.radio-option.checked-comp { background: var(--comp-bg); border-color: var(--comp); color: var(--comp); }
+.radio-option.checked-priv { background: var(--priv-bg); border-color: var(--priv); color: var(--priv); }
+.radio-option.checked-na { background: var(--na-bg); border-color: var(--na); color: var(--na); }
+
+.field-mitigacao {
+  margin-top: 12px;
+}
+
+.justificativa-required {
+  border-left: 3px solid var(--rs-ambar);
+  padding-left: 12px;
+  background: #FFFBEB;
+  border-radius: 0 4px 4px 0;
+  padding: 10px 12px;
+  margin-top: 10px;
+}
+
+.justificativa-required-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rs-ambar);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+/* ============ AJUSTE SETORIAL ============ */
+.ajuste-setorial {
+  margin-top: 12px;
+  background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%);
+  border: 1px solid #DDD6FE;
+  border-left: 3px solid #7C3AED;
+  border-radius: 4px;
+  padding: 14px 16px;
+}
+
+.ajuste-setorial-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ajuste-setorial-titulo {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5B21B6;
+  font-weight: 600;
+}
+
+.ajuste-setorial-conteudo {
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.ajuste-setorial-fund {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 6px;
+  font-style: italic;
+}
+
+/* ============ AÇÕES DO RISCO ============ */
+.risco-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--rule);
+}
+
+.btn-mini {
+  font-size: 11px;
+  padding: 5px 10px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-family: var(--mono);
+  letter-spacing: 0.05em;
+}
+
+.btn-mini:hover { border-color: var(--rs-vermelho); color: var(--rs-vermelho); }
+
+.risco.excluido { opacity: 0.5; }
+.risco.excluido .risco-titulo { text-decoration: line-through; }
+
+/* ============ DASHBOARD ============ */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+}
+
+.metric-card.pub::before { background: var(--pub); }
+.metric-card.comp::before { background: var(--comp); }
+.metric-card.priv::before { background: var(--priv); }
+.metric-card.alert::before { background: var(--rs-ambar); }
+
+.metric-eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.metric-value {
+  font-family: var(--slab);
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--cage-navy);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.metric-label {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 24px;
+}
+
+.chart-title {
+  font-family: var(--slab);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--cage-navy);
+  margin-bottom: 4px;
+}
+
+.chart-subtitle {
+  font-size: 11px;
+  color: var(--ink-light);
+  margin-bottom: 16px;
+}
+
+.chart-container {
+  position: relative;
+  height: 260px;
+}
+
+.chart-container.tall { height: 320px; }
+
+.alertas-panel {
+  background: linear-gradient(135deg, #FEF3C7 0%, #FEF7E0 100%);
+  border: 1px solid #FCD34D;
+  border-left: 4px solid var(--rs-ambar);
+  border-radius: 6px;
+  padding: 22px;
+}
+
+.alertas-titulo {
+  font-family: var(--slab);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--rs-ambar);
+  margin-bottom: 4px;
+}
+
+.alertas-subtitulo {
+  font-size: 11px;
+  color: #78350F;
+  margin-bottom: 14px;
+}
+
+.alerta-item {
+  background: white;
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid #FCD34D;
+}
+
+.alerta-item:last-child { margin-bottom: 0; }
+
+.alerta-codigo {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--rs-ambar);
+  flex-shrink: 0;
+}
+
+/* ============ RELATÓRIO ============ */
+.report-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 14px 20px;
+  background: var(--cage-navy);
+  border-radius: 6px;
+  color: white;
+}
+
+.report-controls-title {
+  font-family: var(--slab);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.report-controls-subtitle {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+#relatorio-output {
+  background: white;
+  padding: 60px 70px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  box-shadow: var(--shadow-lg);
+  font-family: var(--sans);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.rel-header {
+  text-align: center;
+  border-bottom: 3px solid var(--cage-navy);
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+  position: relative;
+}
+
+.rel-header::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 2px;
+  background: var(--cage-azul);
+}
+
+.rel-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.rel-logo-gov {
+  height: 78px;
+  width: auto;
+  background: var(--cage-blue);
+  padding: 10px 18px;
+  border-radius: 4px;
+}
+
+.rel-logo-cage {
+  height: 72px;
+  width: auto;
+  background: white;
+  padding: 8px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+}
+
+.rel-instituicao {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cage-mid);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.rel-instituicao-2 {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-bottom: 18px;
+}
+
+.rel-titulo-doc {
+  font-family: var(--slab);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--cage-navy);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.rel-projeto {
+  font-family: var(--slab);
+  font-size: 18px;
+  font-style: italic;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.rel-section {
+  margin-bottom: 28px;
+  page-break-inside: avoid;
+}
+
+.rel-section-title {
+  font-family: var(--slab);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--cage-navy);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  position: relative;
+}
+
+.rel-section-title::before {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 40px;
+  height: 2px;
+  background: var(--cage-azul);
+}
+
+.rel-info-grid {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 6px 20px;
+  font-size: 13px;
+}
+
+.rel-info-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  padding: 4px 0;
+  border-bottom: 1px dotted var(--rule-soft);
+}
+
+.rel-info-value {
+  padding: 4px 0;
+  border-bottom: 1px dotted var(--rule-soft);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.rel-resumo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.rel-resumo-item {
+  text-align: center;
+  padding: 14px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--bg-paper);
+}
+
+.rel-resumo-num {
+  font-family: var(--slab);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.rel-resumo-num.pub { color: var(--pub); }
+.rel-resumo-num.comp { color: var(--comp); }
+.rel-resumo-num.priv { color: var(--priv); }
+.rel-resumo-num.na { color: var(--na); }
+
+.rel-resumo-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.rel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.rel-table th {
+  background: var(--cage-navy);
+  color: white;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 8px 10px;
+  text-align: left;
+  font-weight: 500;
+}
+
+.rel-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rule-soft);
+  vertical-align: top;
+}
+
+.rel-table tr:hover { background: var(--bg-paper); }
+
+.rel-table .num {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--cage-mid);
+  white-space: nowrap;
+}
+
+.rel-risco-detalhe {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  background: var(--bg-paper);
+  border-left: 3px solid var(--cage-mid);
+  border-radius: 0 4px 4px 0;
+  page-break-inside: avoid;
+}
+
+.rel-risco-detalhe-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  gap: 10px;
+}
+
+.rel-risco-detalhe-titulo {
+  font-family: var(--slab);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cage-navy);
+}
+
+.rel-risco-detalhe-subitem {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dotted var(--rule);
+  font-size: 12px;
+}
+
+.rel-just {
+  background: #FFFBEB;
+  border-left: 2px solid var(--rs-ambar);
+  padding: 6px 10px;
+  margin-top: 6px;
+  font-size: 11px;
+  border-radius: 0 3px 3px 0;
+}
+
+.rel-just-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rs-ambar);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.rel-mit {
+  background: #F0F9F1;
+  border-left: 2px solid var(--priv);
+  padding: 6px 10px;
+  margin-top: 6px;
+  font-size: 11px;
+  border-radius: 0 3px 3px 0;
+}
+
+.rel-mit-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--priv);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.rel-ajuste-set {
+  background: #F5F3FF;
+  border-left: 2px solid #7C3AED;
+  padding: 6px 10px;
+  margin-top: 6px;
+  font-size: 11px;
+  border-radius: 0 3px 3px 0;
+}
+
+.rel-ajuste-set-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5B21B6;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.rel-assinaturas {
+  margin-top: 60px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  page-break-inside: avoid;
+}
+
+.rel-assinatura {
+  text-align: center;
+  border-top: 1px solid var(--ink);
+  padding-top: 8px;
+  font-size: 11px;
+}
+
+.rel-assinatura-cargo {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+
+.rel-footer {
+  margin-top: 50px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 10px;
+  color: var(--ink-light);
+  text-align: center;
+  font-style: italic;
+}
+
+/* ============ TOAST ============ */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background: var(--cage-navy);
+  color: white;
+  padding: 14px 22px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  border-left: 4px solid var(--cage-azul);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translateY(120px);
+  opacity: 0;
+  transition: all 0.3s ease;
+  z-index: 200;
+  max-width: 360px;
+}
+
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { border-left-color: #4ADE80; }
+.toast.error { border-left-color: #EF4444; }
+.toast.warning { border-left-color: #F59E0B; }
+
+/* ============ MODAL ============ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 29, 64, 0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 300;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+
+.modal {
+  background: white;
+  border-radius: 8px;
+  padding: 32px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-title {
+  font-family: var(--slab);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--cage-navy);
+  margin-bottom: 6px;
+}
+
+.modal-subtitle {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-bottom: 22px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+/* ============ EMPTY/ZERO STATE ============ */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--ink-light);
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.4;
+}
+
+/* ============ PRINT ============ */
+@media print {
+  body { background: white; }
+  .header, .nav, .btn-row, .filter-bar, .progress-bar, .report-controls { display: none !important; }
+  .container { padding: 0; max-width: none; }
+  #relatorio-output { box-shadow: none; border: none; padding: 20px; }
+
+  /* Badges — força preservação de fundo no print + borda para garantir contraste
+     mesmo quando a impressora descarta cores de fundo (P&B comum). */
+  .badge {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    border: 1.5px solid currentColor !important;
+    font-weight: 700 !important;
+  }
+  .badge-pub  { background: #D6E4F0 !important; color: #14375A !important; }
+  .badge-comp { background: #FCE4D6 !important; color: #8A3D0B !important; }
+  .badge-priv { background: #E2EFDA !important; color: #2D4A1C !important; }
+  .badge-na   { background: #F3F4F6 !important; color: #374151 !important; }
+  .badge-var  { background: #FFF4E5 !important; color: #8A3D0B !important; }
+  .badge-desvio   { background: #FEF3C7 !important; color: #7A4A00 !important; }
+  .badge-pendente { background: #FEE2E2 !important; color: #7A1414 !important; }
+  .badge-ok       { background: #DCFCE7 !important; color: #2D4A1C !important; }
+  .badge-setor    { background: #EDE9FE !important; color: #4C1D95 !important; }
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 900px) {
+  .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+  .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+  .charts-grid { grid-template-columns: 1fr; }
+  .container { padding: 16px; }
+  .header-inner { padding: 0 16px; min-height: 70px; }
+  .header-h1 { font-size: 16px; }
+  .nav-inner { padding: 0 16px; }
+  .nav-tab { padding: 12px 14px; font-size: 12px; }
+  .risco-header { grid-template-columns: 1fr auto; }
+  .risco-numero { grid-column: 1; grid-row: 1; }
+  .risco-titulo { grid-column: 1 / -1; grid-row: 2; }
+  .risco-status { grid-column: 1 / -1; grid-row: 3; flex-wrap: wrap; }
+  #relatorio-output { padding: 24px; }
+}
+</style>
+<!-- Padrão visual unificado (sobrescreve estilos divergentes) -->
+<link rel="stylesheet" href="padrao-visual.css">
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+
+<!-- ============ NAV ============ -->
+<nav class="nav">
+  <div class="nav-inner" style="display: flex; justify-content: space-between; align-items: center;">
+    <button class="nav-tab active" data-tab="identificacao">
+      <span class="nav-tab-num">01</span> Identificação do Projeto
+    </button>
+    <button class="nav-tab" data-tab="matriz">
+      <span class="nav-tab-num">02</span> Matriz de Riscos
+    </button>
+    <button class="nav-tab" data-tab="dashboard">
+      <span class="nav-tab-num">03</span> Dashboard
+    </button>
+    <button class="nav-tab" data-tab="relatorio">
+      <span class="nav-tab-num">04</span> Relatório
+    </button>
+    <button class="nav-tab" data-tab="metodologia">
+      <span class="nav-tab-num">05</span> Metodologia
+    </button>
+  </div>
+  
+    <button onclick="limparFormulario()" style="margin-right: 20px; background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 6px 12px; border-radius: 4px; cursor: pointer; font-family: var(--sans); font-size: 12px; transition: all 0.2s; flex-shrink: 0;">
+      🗑️ Limpar Campos
+    </button>
+
+  </div>
+</nav>
+
+<main class="container">
+
+<!-- ============ IDENTIFICAÇÃO ============ -->
+<section class="tab-content active" id="tab-identificacao">
+  <div class="eyebrow">Etapa 01</div>
+  <h2 class="section-title">Identificação do Projeto</h2>
+  <p class="section-subtitle">Preencha as informações cadastrais do projeto de PPP ou concessão. Os dados aqui registrados constarão do cabeçalho do relatório final e dos metadados do arquivo de rascunho exportado.</p>
+  <div class="section-rule"></div>
+
+  <div class="card">
+    <h3 class="card-title">Dados Cadastrais</h3>
+    <p class="card-subtitle">Informações de identificação e enquadramento institucional</p>
+
+    <div class="form-grid">
+      <!-- Campos comuns ao Hub (Início) — sincronizados via bridge -->
+      <div class="field form-grid-full">
+        <label class="field-label" for="proj-nome">Nome / Identificação do Projeto <span class="req">*</span></label>
+        <input type="text" id="proj-nome" class="field-input" placeholder="Ex.: Concessão Administrativa do CAFF">
+      </div>
+
+      <div class="field form-grid-full">
+        <label class="field-label" for="proj-secretaria">Órgão / Secretaria Responsável</label>
+        <input type="text" id="proj-secretaria" class="field-input" placeholder="Ex.: Secretaria de Logística e Transportes — SELT/RS">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="proj-periodo">Período de Referência</label>
+        <input type="text" id="proj-periodo" class="field-input" placeholder="Ex.: 2026">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="proj-proa">Nº do Processo (PROA / SEI)</label>
+        <input type="text" id="proj-proa" class="field-input" placeholder="Ex.: 23/0500-0001234-5">
+      </div>
+
+      <!-- Campos específicos da Matriz de Riscos -->
+      <div class="field">
+        <label class="field-label" for="proj-setor">Setor <span class="req">*</span></label>
+        <select id="proj-setor" class="field-select" onchange="atualizarSetor()">
+          <option value="">Selecione...</option>
+          <option value="rodovias">Rodovias e Transportes</option>
+          <option value="saude">Saúde (Hospitais e UPAs)</option>
+          <option value="educacao">Educação (Escolas e Creches)</option>
+          <option value="saneamento">Saneamento e Distribuição de Água</option>
+          <option value="outro">Outro (sem ajustes setoriais)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="proj-modalidade">Modalidade Contratual <span class="req">*</span></label>
+        <select id="proj-modalidade" class="field-select">
+          <option value="">Selecione...</option>
+          <option>Concessão Comum (Lei 8.987/95)</option>
+          <option>Concessão Patrocinada (PPP)</option>
+          <option>Concessão Administrativa (PPP)</option>
+          <option>Concessão de Uso / Direito Real</option>
+          <option>Outra</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="proj-valor">Valor Estimado do Contrato (R$)</label>
+        <input type="text" id="proj-valor" class="field-input" placeholder="Ex.: 1.250.000.000,00">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="proj-prazo">Prazo da Concessão/PPP (anos)</label>
+        <input type="number" id="proj-prazo" class="field-input" placeholder="Ex.: 30" min="1" max="35">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="proj-data">Data da Avaliação</label>
+        <input type="text" id="proj-data" class="field-input" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="proj-responsavel">Responsável Técnico</label>
+        <input type="text" id="proj-responsavel" class="field-input" placeholder="Nome, cargo e matrícula">
+      </div>
+
+      <div class="field form-grid-full">
+        <label class="field-label" for="proj-objeto">Objeto Sintético do Contrato</label>
+        <textarea id="proj-objeto" class="field-textarea" placeholder="Descrição sucinta do objeto, escopo principal e finalidade pública..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Estágio do Projeto</h3>
+    <p class="card-subtitle">Fase do ciclo de vida do projeto no momento da avaliação de riscos</p>
+
+    <div class="form-grid">
+      <div class="field form-grid-full">
+        <label class="field-label" for="proj-fase">Fase Atual</label>
+        <select id="proj-fase" class="field-select">
+          <option value="">Selecione...</option>
+          <option>Estudos preliminares (PMI/MIP)</option>
+          <option>Modelagem técnica/jurídica/financeira</option>
+          <option>Audiência/consulta pública</option>
+          <option>Pré-edital / análise CAGE-PGE</option>
+          <option>Edital publicado</option>
+          <option>Pós-licitação / pré-assinatura</option>
+          <option>Contrato em execução</option>
+          <option>Reequilíbrio / revisão contratual</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MATRIZ ============ -->
+<section class="tab-content" id="tab-matriz">
+  <div class="eyebrow">Etapa 02</div>
+  <h2 class="section-title">Matriz de Alocação de Riscos</h2>
+  <p class="section-subtitle">As 16 categorias do núcleo comum são exibidas com a alocação típica recomendada. Defina a alocação proposta para o projeto, justifique desvios e registre medidas de mitigação. Riscos cuja descrição venha com fundo lilás indicam ajuste setorial aplicável ao setor selecionado.</p>
+  <div class="section-rule"></div>
+
+  <div class="progress-bar">
+    <div class="progress-info" style="flex: 1;">
+      <div class="progress-info-row">
+        <span class="progress-label">Progresso da avaliação</span>
+        <span class="progress-value" id="progresso-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progresso-fill" style="width: 0%"></div>
+      </div>
+      <div class="progress-info-row" style="margin-top: 4px;">
+        <span class="progress-label" id="progresso-detalhe">0 de 0 subcategorias avaliadas</span>
+        <span class="progress-label" id="progresso-pendencias" style="color: var(--rs-ambar);"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <input type="text" class="field-input" id="filter-busca" placeholder="Buscar por código, título, palavra-chave..." oninput="aplicarFiltros()">
+    <span style="font-size: 11px; color: var(--ink-light); margin-left: auto;">Filtrar por status:</span>
+    <span class="filter-pill active" role="button" tabindex="0" data-filter="todos" onclick="setFilterPill(this, 'todos')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setFilterPill(this,'todos');}">Todos</span>
+    <span class="filter-pill" role="button" tabindex="0" data-filter="pendentes" onclick="setFilterPill(this, 'pendentes')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setFilterPill(this,'pendentes');}">Pendentes</span>
+    <span class="filter-pill" role="button" tabindex="0" data-filter="desvios" onclick="setFilterPill(this, 'desvios')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setFilterPill(this,'desvios');}">Com desvio</span>
+    <span class="filter-pill" role="button" tabindex="0" data-filter="setorial" onclick="setFilterPill(this, 'setorial')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setFilterPill(this,'setorial');}">Com ajuste setorial</span>
+    <button id="btn-expandir" class="btn btn-secondary" onclick="expandirTodos()" style="margin-left: 8px;">Expandir todos</button>
+    <button class="btn btn-secondary" onclick="abrirModalNovoRisco()" style="background: var(--cage-azul); color: white; border-color: var(--cage-azul);">+ Novo risco</button>
+  </div>
+
+  <div id="riscos-container"></div>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section class="tab-content" id="tab-dashboard">
+  <div class="eyebrow">Etapa 03</div>
+  <h2 class="section-title">Dashboard Analítico</h2>
+  <p class="section-subtitle">Visão consolidada da alocação proposta, comparativo com a alocação típica recomendada, indicadores de pendência e alertas específicos do contexto fiscal e operacional do RS.</p>
+  <div class="section-rule"></div>
+
+  <div class="metrics-grid">
+    <div class="metric-card pub">
+      <div class="metric-eyebrow">Alocação Proposta</div>
+      <div class="metric-value" id="m-pub">0</div>
+      <div class="metric-label">subcategorias atribuídas ao Poder Público</div>
+    </div>
+    <div class="metric-card comp">
+      <div class="metric-eyebrow">Alocação Proposta</div>
+      <div class="metric-value" id="m-comp">0</div>
+      <div class="metric-label">subcategorias compartilhadas</div>
+    </div>
+    <div class="metric-card priv">
+      <div class="metric-eyebrow">Alocação Proposta</div>
+      <div class="metric-value" id="m-priv">0</div>
+      <div class="metric-label">subcategorias atribuídas ao Parceiro Privado</div>
+    </div>
+    <div class="metric-card alert">
+      <div class="metric-eyebrow">Atenção</div>
+      <div class="metric-value" id="m-desvios">0</div>
+      <div class="metric-label">desvios da alocação típica registrados</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Distribuição da Alocação Proposta</div>
+      <div class="chart-subtitle">Por número de subcategorias, excluídos os riscos não aplicáveis. Alocações "Variável por setor" são contabilizadas como Compartilhado.</div>
+      <div class="chart-container"><canvas id="chart-distribuicao"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Comparativo Típica × Proposta</div>
+      <div class="chart-subtitle">Diferenças entre a alocação típica recomendada e a definida para o projeto</div>
+      <div class="chart-container"><canvas id="chart-comparativo"></canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Alocação por Categoria</div>
+      <div class="chart-subtitle">Composição da alocação proposta dentro de cada uma das 16 categorias</div>
+      <div class="chart-container tall"><canvas id="chart-categorias"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Cobertura de Mitigação</div>
+      <div class="chart-subtitle">Subcategorias com medidas de mitigação registradas vs. pendentes</div>
+      <div class="chart-container tall"><canvas id="chart-mitigacao"></canvas></div>
+    </div>
+  </div>
+
+  <div class="alertas-panel">
+    <div class="alertas-titulo">Alertas e Pendências</div>
+    <div class="alertas-subtitulo">Pontos de atenção identificados a partir do estado atual do preenchimento e do contexto específico do RS</div>
+    <div id="alertas-lista"></div>
+  </div>
+</section>
+
+<!-- ============ RELATÓRIO ============ -->
+<section class="tab-content" id="tab-relatorio">
+  <div class="eyebrow">Etapa 04</div>
+  <h2 class="section-title">Relatório Final</h2>
+  <p class="section-subtitle">Pré-visualização do documento que será exportado em PDF. Contém cabeçalho institucional, dados cadastrais, sumário executivo, matriz consolidada e detalhamento por categoria de risco com justificativas e medidas de mitigação.</p>
+  <div class="section-rule"></div>
+
+  <div class="report-controls">
+    <div>
+      <div class="report-controls-title">Pronto para exportar</div>
+      <div class="report-controls-subtitle">Verifique a pré-visualização abaixo antes de gerar o PDF</div>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary" style="background: rgba(255,255,255,0.1); color: white; border-color: rgba(255,255,255,0.3);" onclick="atualizarRelatorio()">↻ Atualizar prévia</button>
+      <button class="btn btn-gold" onclick="gerarPDF()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Exportar PDF
+      </button>
+    </div>
+  </div>
+
+  <div id="relatorio-output"></div>
+</section>
+
+<!-- ============ METODOLOGIA ============ -->
+<section class="tab-content" id="tab-metodologia">
+  <div class="eyebrow">Etapa 05</div>
+  <h2 class="section-title">Metodologia e Base Legal</h2>
+  <p class="section-subtitle">Referencial técnico e normativo desta ferramenta. Adaptação institucional da metodologia internacional para o contexto fiscal, regulatório e operacional do Estado do Rio Grande do Sul.</p>
+  <div class="section-rule"></div>
+
+  <div class="card">
+    <h3 class="card-title">Objetivo</h3>
+    <p style="font-size: 14px; line-height: 1.7; color: var(--ink-soft);">Esta ferramenta permite avaliar, de forma padronizada, a alocação de riscos entre a Autoridade Contratante (Estado do RS) e o Parceiro Privado, com base nas boas práticas internacionais e na legislação aplicável. A norma geral de alocação determina que o risco seja atribuído à parte que melhor puder controlar a ocorrência do evento, conseguir absorver e gerenciá-lo a custo mais baixo e possuir condições de eliminar ou compensar os danos com maior eficiência e economicidade <span style="font-style: italic;">(Art. 47, Decreto 53.490/2017)</span>.</p>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Base Legal</h3>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+      <div style="padding: 12px 14px; background: var(--bg-paper); border-left: 3px solid var(--cage-mid); border-radius: 0 4px 4px 0;">
+        <div style="font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--cage-mid); font-weight: 600;">FEDERAL</div>
+        <div style="font-size: 13px; margin-top: 4px;">Lei 8.987/1995 — Concessões<br>Lei 11.079/2004 — PPP Federal<br>Lei 14.026/2020 — Marco do Saneamento</div>
+      </div>
+      <div style="padding: 12px 14px; background: var(--bg-paper); border-left: 3px solid var(--priv); border-radius: 0 4px 4px 0;">
+        <div style="font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--priv); font-weight: 600;">ESTADUAL — RS</div>
+        <div style="font-size: 13px; margin-top: 4px;">Lei 10.086/1994 — Concessões RS<br>Lei 12.234/2005 — PPPs RS<br>Lei 14.875/2016 — Concessões Rodoviárias<br>Decreto 53.490/2017 — Marco Rodoviário<br>Decreto 53.495/2017 — Programa CPPP/RS</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Base Referencial</h3>
+    <p style="font-size: 14px; line-height: 1.7; color: var(--ink-soft);">Baseia-se na <strong>Ferramenta de Alocação de Riscos em PPPs</strong> (GI Hub/Allen &amp; Overy, 2019), adaptada ao contexto do Rio Grande do Sul, considerando a legislação estadual, aspectos fiscais, institucionais e riscos climáticos relevantes. <span style="font-style: italic;">GLOBAL INFRASTRUCTURE HUB; ALLEN &amp; OVERY. Ferramenta de Alocação de Riscos em PPPs — Edição 2019. Disponível em: https://ppp-risk-allocation-tool.gihub.org.</span></p>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Como usar esta ferramenta</h3>
+    <ol style="font-size: 14px; line-height: 1.7; color: var(--ink-soft); margin: 0; padding-left: 22px;">
+      <li>Consulte o <strong>Núcleo Comum</strong> para ver as 16 categorias de risco padrão e as alocações típicas recomendadas.</li>
+      <li>Consulte os <strong>ajustes setoriais</strong> aplicáveis ao seu projeto (Rodovias, Saúde, Educação, Saneamento) — eles refinam ou substituem o tratamento padrão.</li>
+      <li>Preencha a <strong>Ficha de Projeto</strong> com a identificação básica e, em seguida, a <strong>Alocação Proposta</strong> de cada risco/subcategoria.</li>
+      <li>A coluna "Alocação Proposta" é editável — ajuste-a conforme as circunstâncias específicas do projeto, sempre que houver razão técnica para divergir da alocação típica.</li>
+      <li>Documente a <strong>justificativa</strong> para qualquer desvio em relação à alocação típica recomendada e registre as <strong>medidas de mitigação</strong> aplicáveis.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Particularidades do RS</h3>
+    <p style="font-size: 14px; line-height: 1.7; color: var(--ink-soft);">A ferramenta incorpora riscos específicos do Rio Grande do Sul: eventos climáticos extremos (enchentes, estiagem, vendavais); estrutura fundiária complexa (comunidades indígenas Kaingang e Guarani, quilombolas, assentamentos); capacidade fiscal do Estado (garantias via fundo especial, art. 15 da Lei 12.234/2005); arcabouço regulatório próprio (AGERGS como agência reguladora, FEPAM no licenciamento ambiental).</p>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Glossário</h3>
+    <dl style="font-size: 13px; line-height: 1.7;">
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">Autoridade Contratante (AC)</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Estado do RS, representado pela secretaria setorial responsável pelo projeto, no âmbito do Programa CPPP/RS.</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">Parceiro Privado (PP)</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Pessoa jurídica ou consórcio contratado para executar o projeto de PPP ou concessão.</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">Evento de Compensação</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Evento cujo risco é alocado à AC e que dá ao PP direito a compensação, de prazo e/ou custo.</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">Evento Isento</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Evento que isenta o PP de suas obrigações afetadas, mas sem direito a compensação financeira integral.</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">Risco Político/Soberano</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Ato do poder público que afeta adversamente o projeto e pode gerar compensação integral ao PP.</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">Força Maior</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Evento além do controle das partes que impede ou atrasa o desempenho, sendo um risco tipicamente compartilhado.</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">Reequilíbrio Econômico-Financeiro</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Restauração da equação econômico-financeira do contrato (art. 45 do Decreto 53.490/2017).</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">AGERGS</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Agência Estadual de Regulação dos Serviços Públicos Delegados do RS.</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">PER</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Programa de Exploração Rodoviária.</dd>
+      <dt style="font-weight: 600; color: var(--cage-navy); margin-top: 10px;">Value for Money (VfM)</dt>
+      <dd style="color: var(--ink-soft); padding-left: 16px;">Análise comparativa destinada a verificar se a estruturação do projeto como PPP proporciona a melhor combinação entre custo, risco e desempenho para a Administração Pública, em relação à execução por meio da contratação pública tradicional.</dd>
+    </dl>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast"></div>
+
+<!-- ============ MODAL NOVO RISCO ============ -->
+<div class="modal-overlay" id="modal-novo-risco" onclick="if(event.target===this)fecharModal('modal-novo-risco')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-novo-risco-titulo">
+    <h3 class="modal-title" id="modal-novo-risco-titulo">Novo Risco Customizado</h3>
+    <p class="modal-subtitle">Inclua um risco específico do seu projeto que não esteja contemplado nas 16 categorias do núcleo comum.</p>
+
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <div class="field">
+        <label class="field-label">Título do risco <span class="req">*</span></label>
+        <input type="text" id="novo-risco-titulo" class="field-input" placeholder="Ex.: Risco de interferência arqueológica">
+      </div>
+      <div class="field">
+        <label class="field-label">Descrição</label>
+        <textarea id="novo-risco-desc" class="field-textarea" placeholder="Descreva a natureza do risco..."></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label">Alocação típica recomendada</label>
+        <select id="novo-risco-tipica" class="field-select">
+          <option value="Público">Público</option>
+          <option value="Compartilhado">Compartilhado</option>
+          <option value="Privado">Privado</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="fecharModal('modal-novo-risco')">Cancelar</button>
+      <button class="btn btn-primary" onclick="adicionarNovoRisco()">Adicionar risco</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==================== DADOS DA MATRIZ ==================== */
+
+const NUCLEO_COMUM = [
+  {
+    id: "R01", titulo: "Disponibilidade de Terras, Acesso e Local",
+    descricao: "Risco associado à escolha de terrenos adequados; obtenção de título de posse; tratamento de direitos indígenas/quilombolas; aprovações de projeto; acesso ao local; segurança; e condição do local/ativos existentes.",
+    subcategorias: [
+      { titulo: "Seleção e adequação do terreno", tipica: "Público", fund: "A Autoridade Contratante deve identificar e disponibilizar terrenos adequados antes da licitação." },
+      { titulo: "Título de posse e ônus", tipica: "Público", fund: "AC deve garantir título livre de restrições. No RS, atenção especial à regularização fundiária em áreas de assentamentos." },
+      { titulo: "Direitos indígenas e quilombolas", tipica: "Público", fund: "AC assume integralmente. No RS, mapear comunidades indígenas (Kaingang, Guarani) e quilombolas." },
+      { titulo: "Aprovações e licenciamentos", tipica: "Compartilhado", fund: "AC obtém licenças prévias; PP obtém licenças de instalação e operação." },
+      { titulo: "Acesso ao local e infraestrutura", tipica: "Compartilhado", fund: "AC garante acesso principal; PP assume acessos internos. Em áreas de enchente no RS, AC assume risco de acesso comprometido." },
+      { titulo: "Condição do local e ativos existentes", tipica: "Compartilhado", fund: "AC fornece levantamentos; PP assume riscos a partir dos dados fornecidos. Em reabilitações, AC retém risco de vícios ocultos." }
+    ]
+  },
+  {
+    id: "R02", titulo: "Risco Social",
+    descricao: "Risco associado ao impacto do projeto sobre comunidades e pessoas afetadas; protesto e agitação; reassentamento; greves e manifestações.",
+    subcategorias: [
+      { titulo: "Comunidades e negócios afetados", tipica: "Compartilhado", fund: "AC gerencia engajamento com comunidades; PP cumpre obrigações contratuais de impacto social." },
+      { titulo: "Reassentamento", tipica: "Público", fund: "AC assume integralmente custos e gestão de reassentamento involuntário." },
+      { titulo: "Direitos de terras indígenas", tipica: "Público", fund: "AC assume. Consulta prévia obrigatória, conforme Convenção 169 da OIT." },
+      { titulo: "Greves e manifestações", tipica: "Compartilhado", fund: "Greves do PP são risco do PP. Greves gerais ou do setor público são risco compartilhado." }
+    ]
+  },
+  {
+    id: "R03", titulo: "Risco Ambiental",
+    descricao: "Risco associado a condições ambientais pré-existentes; obtenção de anuências; conformidade legal; condições causadas pelo projeto; eventos externos; e mudanças climáticas.",
+    subcategorias: [
+      { titulo: "Contaminação e condições pré-existentes", tipica: "Público", fund: "AC assume passivos ambientais anteriores ao projeto. No RS, atenção a áreas industriais e mineração." },
+      { titulo: "Licenciamento ambiental", tipica: "Compartilhado", fund: "AC obtém Licença Prévia e termos de referência; PP obtém Licença de Instalação e Licença de Operação junto à Fundação Estadual de Proteção Ambiental (FEPAM)." },
+      { titulo: "Conformidade com legislação ambiental", tipica: "Privado", fund: "PP assume cumprimento integral da legislação ambiental vigente." },
+      { titulo: "Condições causadas pelo projeto", tipica: "Privado", fund: "PP assume danos ambientais decorrentes de suas atividades." },
+      { titulo: "Eventos climáticos extremos", tipica: "Compartilhado", fund: "ESPECÍFICO RS: enchentes, estiagem e vendavais com limiares definidos. Abaixo do limiar = PP; acima = compartilhado/força maior." },
+      { titulo: "Mudanças climáticas de longo prazo", tipica: "Compartilhado", fund: "Revisões periódicas para adaptação. AC pode exigir obras de resiliência com reequilíbrio." }
+    ]
+  },
+  {
+    id: "R04", titulo: "Risco de Design",
+    descricao: "Risco de que o design não seja adequado à finalidade; aprovação do projeto; e mudanças de design.",
+    subcategorias: [
+      { titulo: "Adequação do design à finalidade", tipica: "Privado", fund: "PP assume quando AC usa especificação de resultado/desempenho. Se AC for prescritiva, compartilha o risco." },
+      { titulo: "Aprovação do design", tipica: "Compartilhado", fund: "PP submete; AC/órgãos aprovam em prazos definidos. Atraso da AC é evento de compensação." },
+      { titulo: "Alterações de design solicitadas pela AC", tipica: "Público", fund: "AC assume custos de alterações por ela solicitadas, com reequilíbrio (art. 48, Decreto 53.490/2017)." },
+      { titulo: "Alterações de design por mudança legislativa", tipica: "Compartilhado", fund: "Conforme regime de mudança de legislação do contrato." }
+    ]
+  },
+  {
+    id: "R05", titulo: "Risco de Construção",
+    descricao: "Risco de custos acima do modelado; atrasos; gestão do projeto; interface; qualidade; saúde e segurança; defeitos; e vandalismo.",
+    subcategorias: [
+      { titulo: "Aumento de custos de construção", tipica: "Privado", fund: "PP assume via contrato de preço fixo com subcontratado. Exceção: variações de preço extraordinárias podem ser compartilhadas." },
+      { titulo: "Atrasos na conclusão de obras", tipica: "Privado", fund: "PP assume, sujeito a eventos de compensação (atos da AC) e eventos isentos." },
+      { titulo: "Gerenciamento do projeto e interface", tipica: "Privado", fund: "PP gerencia interfaces entre subcontratados e com obras da AC." },
+      { titulo: "Qualidade e conformidade técnica", tipica: "Privado", fund: "PP deve atender especificações do Programa de Exploração Rodoviária (PER — art. 21, Decreto 53.490/2017). Fiscalização pelo Poder Concedente (art. 63)." },
+      { titulo: "Saúde e segurança ocupacional", tipica: "Privado", fund: "PP assume integralmente conforme NRs aplicáveis." },
+      { titulo: "Defeitos", tipica: "Privado", fund: "PP assume retificação durante período de garantia e vida do contrato." },
+      { titulo: "Vandalismo durante construção", tipica: "Privado", fund: "PP assume, com limiar acima do qual AC compartilha (definir em contrato)." }
+    ]
+  },
+  {
+    id: "R06", titulo: "Risco de Variações",
+    descricao: "Risco de alterações no serviço ou escopo solicitadas por qualquer das partes durante construção ou operação.",
+    subcategorias: [
+      { titulo: "Variações solicitadas pela AC", tipica: "Público", fund: "AC assume custos e impactos. Reequilíbrio conforme art. 48 do Decreto 53.490/2017." },
+      { titulo: "Variações solicitadas pelo PP", tipica: "Privado", fund: "PP assume, salvo se aprovadas pela AC com benefício mútuo." },
+      { titulo: "Variações por exigência de órgãos de controle", tipica: "Compartilhado", fund: "Tratadas como mudança de legislação ou evento de compensação, conforme o caso." }
+    ]
+  },
+  {
+    id: "R07", titulo: "Risco Operacional",
+    descricao: "Risco de eventos que afetem o desempenho ou aumentem custos operacionais; padrões de desempenho; disponibilidade de recursos; manutenção; e vandalismo.",
+    subcategorias: [
+      { titulo: "Custos operacionais acima do modelado", tipica: "Privado", fund: "PP assume via preço fixo no subcontrato operacional." },
+      { titulo: "Padrões de desempenho e nível de serviço", tipica: "Privado", fund: "PP deve manter indicadores conforme contrato. Fiscalização pela AGERGS (art. 62, Decreto 53.490/2017)." },
+      { titulo: "Disponibilidade de recursos e insumos", tipica: "Privado", fund: "PP assume gestão da cadeia de suprimentos." },
+      { titulo: "Saúde e segurança na operação", tipica: "Privado", fund: "PP assume integralmente." },
+      { titulo: "Manutenção preventiva e corretiva", tipica: "Privado", fund: "PP assume conforme plano de manutenção do contrato." },
+      { titulo: "Vandalismo na operação", tipica: "Compartilhado", fund: "PP assume até limiar definido; AC compartilha acima do limiar." }
+    ]
+  },
+  {
+    id: "R08", titulo: "Risco de Demanda / Receita",
+    descricao: "Risco de que os níveis de demanda/usuários sejam diferentes dos previstos; consequências para receitas e custos; e medidas de apoio governamental.",
+    subcategorias: [
+      { titulo: "Volume de demanda inferior ao projetado", tipica: "Variável por setor", fund: "Variável por setor. RODOVIAS: PP assume risco de tráfego, com possível banda de compartilhamento. HOSPITAIS/ESCOLAS: AC assume (pagamento por disponibilidade). SANEAMENTO: compartilhado com mecanismo de banda." },
+      { titulo: "Volume de demanda superior ao projetado", tipica: "Variável por setor", fund: "Gatilhos de investimento conforme art. 9º, IV do Decreto 53.490/2017. Compartilhamento de receitas excedentes." },
+      { titulo: "Redes concorrentes ou substitutivas", tipica: "Compartilhado", fund: "AC assume se criar infraestrutura concorrente que impacte demanda do projeto." },
+      { titulo: "Inadimplência de usuários", tipica: "Privado", fund: "PP assume gestão de cobrança. Em saneamento, pode haver mecanismo de compensação." }
+    ]
+  },
+  {
+    id: "R09", titulo: "Risco de Mercados Financeiros",
+    descricao: "Risco de inflação; flutuação cambial; flutuação de taxa de juros; indisponibilidade de seguro; e refinanciamento.",
+    subcategorias: [
+      { titulo: "Inflação", tipica: "Compartilhado", fund: "Reajuste anual por índice definido em contrato (art. 40, Decreto 53.490/2017). Risco residual do PP." },
+      { titulo: "Flutuação cambial", tipica: "Privado", fund: "PP assume. Exceção: se financiamento em moeda estrangeira for exigido pela AC." },
+      { titulo: "Taxa de juros", tipica: "Privado", fund: "PP assume risco de variação. Refinanciamento com compartilhamento de ganhos (art. 9º, IV, Lei 12.234/2005)." },
+      { titulo: "Indisponibilidade de seguro", tipica: "Compartilhado", fund: "Se seguro se tornar indisponível ou proibitivo, AC atua como segurador de último recurso." },
+      { titulo: "Refinanciamento", tipica: "Compartilhado", fund: "Ganhos de refinanciamento compartilhados conforme contrato." }
+    ]
+  },
+  {
+    id: "R10", titulo: "Risco Estratégico / de Parceria",
+    descricao: "Risco de o PP não ser a escolha certa; intervenção da AC; alterações de propriedade; e litígios.",
+    subcategorias: [
+      { titulo: "Capacidade do PP e subcontratados", tipica: "Privado", fund: "PP assume. Qualificação técnica exigida na licitação (art. 5º, Decreto 53.490/2017)." },
+      { titulo: "Intervenção da AC", tipica: "Público", fund: "AC pode intervir conforme arts. 69-71 do Decreto 53.490/2017 e art. 26 da Lei 10.086/1994." },
+      { titulo: "Alterações de controle societário", tipica: "Compartilhado", fund: "Requer anuência prévia do Poder Concedente (art. 13, Decreto 53.490/2017). Transferência sem anuência = caducidade." },
+      { titulo: "Litígios e resolução de disputas", tipica: "Compartilhado", fund: "Arbitragem obrigatória no Brasil, em português (art. 9º, X, Decreto 53.490/2017), após esgotar instância na AGERGS." }
+    ]
+  },
+  {
+    id: "R11", titulo: "Risco de Tecnologia Disruptiva",
+    descricao: "Risco de que nova tecnologia desaloje tecnologia estabelecida ou de obsolescência de equipamentos/materiais.",
+    subcategorias: [
+      { titulo: "Obsolescência tecnológica", tipica: "Privado", fund: "PP assume atualização tecnológica. Inovações com redução de custo devem ser compartilhadas (art. 34, Decreto 53.490/2017)." },
+      { titulo: "Tecnologia disruptiva que altere a demanda", tipica: "Compartilhado", fund: "Ex.: veículos autônomos em rodovias. Tratado em revisão contratual periódica." },
+      { titulo: "Atualização de sistemas de TI", tipica: "Privado", fund: "PP assume, conforme especificação de desempenho do contrato." }
+    ]
+  },
+  {
+    id: "R12", titulo: "Risco de Força Maior",
+    descricao: "Risco de eventos inesperados além do controle das partes que atrasam ou impedem o desempenho.",
+    subcategorias: [
+      { titulo: "Força maior natural (enchentes, vendavais)", tipica: "Compartilhado", fund: "ESPECÍFICO RS: limiares quantitativos para enchentes (ex.: cota fluviométrica), vendavais (ex.: alerta INMET/CEMADEN) e estiagem (ex.: declaração de situação de emergência)." },
+      { titulo: "Força maior causada pelo homem", tipica: "Compartilhado", fund: "Guerra, terrorismo, contaminação nuclear/biológica. Risco compartilhado com isenção ao PP." },
+      { titulo: "Força maior política", tipica: "Público", fund: "Eventos políticos internos ao país podem ser alocados integralmente à AC (Risco Político/Soberano)." },
+      { titulo: "Consequências da força maior", tipica: "Compartilhado", fund: "Cada parte assume suas perdas. PP recebe isenção de prazo. Rescisão após 6-12 meses de evento prolongado." }
+    ]
+  },
+  {
+    id: "R13", titulo: "Risco Político/Soberano",
+    descricao: "Risco de ações do setor público que tenham efeito adverso sobre o projeto ou o PP.",
+    subcategorias: [
+      { titulo: "Atos discriminatórios do Poder Concedente", tipica: "Público", fund: "AC assume integralmente. Evento de compensação com reequilíbrio integral." },
+      { titulo: "Falha da AC em cumprir obrigações", tipica: "Público", fund: "AC assume. PP tem direito a compensação conforme contrato." },
+      { titulo: "Atos de outros entes governamentais", tipica: "Compartilhado", fund: "Atos de entes federais/municipais que impactem o projeto podem ser tratados como Risco Político/Soberano ou força maior." },
+      { titulo: "Risco Político/Soberano prolongado", tipica: "Público", fund: "PP pode rescindir com compensação equivalente à rescisão por inadimplência da AC." }
+    ]
+  },
+  {
+    id: "R14", titulo: "Risco de Mudança de Legislação",
+    descricao: "Risco de conformidade com a lei aplicável e de alterações legislativas que afetem o desempenho ou custos.",
+    subcategorias: [
+      { titulo: "Conformidade com legislação vigente", tipica: "Privado", fund: "PP suporta os efeitos do descumprimento da legislação vigente e conhecida na data da proposta, relacionada às suas obrigações contratuais." },
+      { titulo: "Mudança de legislação geral", tipica: "Compartilhado", fund: "Alterações legislativas, regulatórias ou normativas gerais (exceto tributárias, ambientais ou tratadas em risco específico) que afetem custos, receitas, obrigações ou desempenho do projeto." },
+      { titulo: "Mudança de legislação tributária", tipica: "Compartilhado", fund: "Impactos ordinários/previsíveis podem ser alocados ao PP. Impactos não ordinários e imprevistos podem ensejar reequilíbrio em favor do PP ou da AC, conforme matriz de riscos e legislação aplicável." },
+      { titulo: "Mudança de legislação específica, setorial ou discriminatória", tipica: "Público", fund: "AC assume se mudança afetar exclusivamente o projeto ou setor da PPP. Evento de compensação." },
+      { titulo: "Mudança de legislação ambiental", tipica: "Compartilhado", fund: "PP suporta o cumprimento da legislação ambiental vigente e os custos relacionados às suas obrigações. Novas exigências ambientais poderão ensejar compartilhamento de custos ou reequilíbrio econômico-financeiro." }
+    ]
+  },
+  {
+    id: "R15", titulo: "Risco de Rescisão Antecipada",
+    descricao: "Risco de o projeto ser rescindido antes do prazo por diversos motivos e as consequências financeiras.",
+    subcategorias: [
+      { titulo: "Rescisão por inadimplência do PP (caducidade)", tipica: "Privado", fund: "AC declara caducidade conforme art. 80 do Decreto 53.490/2017. Indenização descontada de multas e danos." },
+      { titulo: "Rescisão por inadimplência da AC", tipica: "Público", fund: "PP rescinde judicialmente (art. 81, Decreto 53.490/2017). AC indeniza integralmente." },
+      { titulo: "Encampação (interesse público)", tipica: "Público", fund: "Retomada mediante lei autorizativa e indenização prévia (art. 79, Decreto 53.490/2017; art. 22, Lei 10.086/1994)." },
+      { titulo: "Rescisão por força maior prolongada", tipica: "Compartilhado", fund: "Após 6-12 meses. Compensação conforme regime contratual." },
+      { titulo: "Capacidade de pagamento da AC", tipica: "Público", fund: "ESPECÍFICO RS: garantias via fundo especial (art. 15, Lei 12.234/2005). Avaliar capacidade fiscal do Estado." }
+    ]
+  },
+  {
+    id: "R16", titulo: "Risco da Condição na Reversão",
+    descricao: "Risco de deterioração dos ativos durante a vida da PPP e de que não estejam na condição exigida quando da reversão à AC.",
+    subcategorias: [
+      { titulo: "Condição dos ativos na reversão", tipica: "Privado", fund: "PP deve manter ativos conforme especificação contratual de reversão. Inspeções periódicas nos últimos 5 anos." },
+      { titulo: "Valor residual dos ativos", tipica: "Compartilhado", fund: "Investimentos não amortizados são indenizados conforme art. 78, Decreto 53.490/2017 e art. 21, Lei 10.086/1994." },
+      { titulo: "Bens reversíveis", tipica: "Compartilhado", fund: "Inventário obrigatório conforme art. 73, VII, g do Decreto 53.490/2017." }
+    ]
+  }
+];
+
+const AJUSTES_SETORIAIS = {
+  rodovias: [
+    { ref: "R01", ajuste: "Desapropriações e faixa de domínio", aloc: "Público", fund: "AC declara utilidade pública e promove desapropriações (art. 66, VIII, Decreto 53.490/2017). Custos no modelo financeiro (art. 24, IX)." },
+    { ref: "R03", ajuste: "Passivo ambiental rodoviário", aloc: "Público", fund: "AC assume passivo pré-existente. PP entrega cadastro (art. 36, IV, Decreto 53.490/2017)." },
+    { ref: "R05", ajuste: "Trabalhos iniciais e PER", aloc: "Privado", fund: "PP executa conforme PER (art. 20-23, Decreto 53.490/2017). Início da cobrança condicionado (art. 36)." },
+    { ref: "R07", ajuste: "Nível de serviço e desempenho", aloc: "Privado", fund: "Parâmetros de desempenho mínimos (art. 9º, VI). Desconto/acréscimo de reequilíbrio (art. 44)." },
+    { ref: "R08", ajuste: "Risco de tráfego (demanda)", aloc: "Compartilhado", fund: "Gatilhos volumétricos para obras condicionadas (art. 9º, IV; art. 20, II). Fluxo de caixa marginal (art. 9º, V)." },
+    { ref: "R08", ajuste: "Receitas alternativas e acessórias", aloc: "Compartilhado", fund: "Exploração de faixa de domínio, projetos associados (art. 26, IV-VI). Novas receitas autorizadas pela AGERGS (art. 33). Compartilhamento com usuários (art. 33, §1º)." },
+    { ref: "R09", ajuste: "Reajuste tarifário", aloc: "Compartilhado", fund: "Reajuste anual por índices do contrato (art. 40-43). Revisão periódica pela AGERGS (art. 44)." },
+    { ref: "R11", ajuste: "Inovação tecnológica em pedágio", aloc: "Compartilhado", fund: "Sistemas eletrônicos incentivados (art. 28, §1º). Economia por inovação compartilhada (art. 34)." },
+    { ref: "R15", ajuste: "Caducidade e encampação", aloc: "Conforme regime", fund: "Caducidade: arts. 80-81 do Decreto. Encampação: art. 79 com lei autorizativa. Prazo máximo 30 anos (art. 8º)." },
+    { ref: "R16", ajuste: "Bens reversíveis", aloc: "Privado", fund: "PP mantém inventário (art. 73, VII, g). Reversão com indenização de parcelas não amortizadas (art. 78)." }
+  ],
+  saude: [
+    { ref: "R01", ajuste: "Seleção do terreno hospitalar", aloc: "Público", fund: "AC deve garantir terreno com infraestrutura urbana adequada (acesso, serviços públicos, transporte)." },
+    { ref: "R04", ajuste: "Design clínico e funcionalidade", aloc: "Compartilhado", fund: "AC define especificação clínica funcional; PP assume design da infraestrutura. AC retém risco de inadequação da especificação clínica." },
+    { ref: "R04", ajuste: "Equipamentos médicos especializados", aloc: "Compartilhado", fund: "Se PP fornece: PP assume. Se AC especifica marca/modelo: AC compartilha risco de adequação." },
+    { ref: "R07", ajuste: "Serviços não clínicos (facilities)", aloc: "Privado", fund: "PP pode operar limpeza, alimentação, TI, segurança, manutenção predial. Serviços clínicos são indelegáveis (art. 2º, Lei 10.086/1994)." },
+    { ref: "R07", ajuste: "Interface clínico-predial", aloc: "Compartilhado", fund: "Coordenação entre operação clínica (AC) e facilities (PP). Protocolos de interface no contrato." },
+    { ref: "R08", ajuste: "Demanda / ocupação hospitalar", aloc: "Público", fund: "AC assume risco de demanda. Pagamento por disponibilidade, não por ocupação. PP é remunerado pela disponibilidade da infraestrutura." },
+    { ref: "R08", ajuste: "Receitas acessórias (farmácia, varejo)", aloc: "Compartilhado", fund: "PP pode operar atividades comerciais no hospital. Receitas compartilhadas para modicidade." },
+    { ref: "R11", ajuste: "Tecnologia médica e obsolescência", aloc: "Compartilhado", fund: "Ciclos curtos de obsolescência. Mecanismo de atualização tecnológica no contrato com reequilíbrio." },
+    { ref: "R14", ajuste: "Mudanças em normas sanitárias (ANVISA)", aloc: "Compartilhado", fund: "Novas exigências da ANVISA/Vigilância Sanitária com impacto material: AC compartilha custos." },
+    { ref: "R16", ajuste: "Condição do hospital na reversão", aloc: "Privado", fund: "PP deve manter conforme padrões clínicos. Inspeções conjuntas nos últimos 5 anos do contrato." }
+  ],
+  educacao: [
+    { ref: "R01", ajuste: "Terreno e entorno escolar", aloc: "Público", fund: "AC deve garantir terreno seguro e acessível para crianças. Avaliação de riscos do entorno (trânsito, segurança)." },
+    { ref: "R04", ajuste: "Design pedagógico e funcional", aloc: "Compartilhado", fund: "AC define programa pedagógico e funcional; PP assume design da infraestrutura para atender requisitos." },
+    { ref: "R07", ajuste: "Serviços não pedagógicos", aloc: "Privado", fund: "PP pode operar limpeza, alimentação, manutenção, TI, segurança. Serviços educacionais são indelegáveis." },
+    { ref: "R07", ajuste: "Uso comunitário fora do horário", aloc: "Compartilhado", fund: "Se contrato prevê uso da escola pela comunidade: alocação de custos e responsabilidades no contrato." },
+    { ref: "R08", ajuste: "Demanda / matrículas", aloc: "Público", fund: "AC assume risco de demanda. Pagamento por disponibilidade da infraestrutura escolar." },
+    { ref: "R08", ajuste: "Transporte escolar", aloc: "Variável", fund: "Se incluído no escopo do PP, riscos operacionais e de demanda conforme modelagem. Se AC retém, risco da AC." },
+    { ref: "R11", ajuste: "Tecnologia educacional", aloc: "Compartilhado", fund: "Ciclos de atualização de TI definidos no contrato. Reequilíbrio para investimentos em tecnologia." },
+    { ref: "R12", ajuste: "Segurança de crianças em emergências", aloc: "Compartilhado", fund: "Protocolos de evacuação e segurança. PP mantém infraestrutura; AC garante apoio de segurança pública." },
+    { ref: "R14", ajuste: "Mudanças em normas educacionais", aloc: "Compartilhado", fund: "Novas exigências com impacto na infraestrutura: AC compartilha custos." },
+    { ref: "R16", ajuste: "Condição da escola na reversão", aloc: "Privado", fund: "PP deve manter padrões. Atenção especial à acessibilidade e segurança contra incêndio." }
+  ],
+  saneamento: [
+    { ref: "R01", ajuste: "Condição da rede existente", aloc: "Compartilhado", fund: "AC fornece levantamentos da rede. PP assume a partir dos dados fornecidos. Vícios ocultos: AC retém risco." },
+    { ref: "R03", ajuste: "Passivos ambientais de recursos hídricos", aloc: "Público", fund: "AC assume passivos pré-existentes de contaminação de mananciais e solo." },
+    { ref: "R05", ajuste: "Reabilitação da rede existente", aloc: "Compartilhado", fund: "PP assume execução; AC retém risco de condições desconhecidas da rede subterrânea." },
+    { ref: "R07", ajuste: "Qualidade da água (padrões de potabilidade)", aloc: "Privado", fund: "PP assume conformidade com padrões de potabilidade. Monitoramento contínuo." },
+    { ref: "R07", ajuste: "Perdas de água na rede", aloc: "Compartilhado", fund: "Metas progressivas de redução de perdas. PP assume operação; AC pode compartilhar custos de investimentos de grande porte." },
+    { ref: "R08", ajuste: "Demanda de consumo de água", aloc: "Compartilhado", fund: "Mecanismo de banda: PP assume variação dentro da banda; AC compartilha fora da banda." },
+    { ref: "R08", ajuste: "Inadimplência de usuários", aloc: "Compartilhado", fund: "PP assume gestão de cobrança. Mecanismo de compensação para inadimplência acima de limiar." },
+    { ref: "R09", ajuste: "Tarifa e capacidade de pagamento dos usuários", aloc: "Compartilhado", fund: "Tarifa regulada. Subsídios cruzados e tarifas sociais definidos pela AC/regulador." },
+    { ref: "R12", ajuste: "Estiagem e escassez hídrica", aloc: "Compartilhado", fund: "ESPECÍFICO RS: estiagem recorrente. PP gerencia racionamento; AC assume perda de receita acima de limiar definido." },
+    { ref: "R14", ajuste: "Mudanças regulatórias (ANA, ARES)", aloc: "Compartilhado", fund: "Novas exigências regulatórias com impacto material: AC compartilha custos." },
+    { ref: "R16", ajuste: "Condição da rede na reversão", aloc: "Privado", fund: "PP deve manter rede conforme especificações. Levantamento de condição nos últimos 5 anos." }
+  ]
+};
+
+/* ==================== ESTADO ==================== */
+
+const STORAGE_KEY = "matriz_riscos_ppp_rs_v1";
+let estado = {
+  identificacao: {},
+  riscos: {},   // { R01: { sub: [{aloc, just, mit, excluido}, ...] } }
+  novos: [],    // riscos customizados
+  filtroPill: "todos"
+};
+
+let chartDistribuicao = null;
+let chartComparativo = null;
+let chartCategorias = null;
+let chartMitigacao = null;
+
+/* ==================== UTILS ==================== */
+
+function showToast(msg, tipo = "success") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = `toast show ${tipo}`;
+  setTimeout(() => t.classList.remove("show"), 3500);
+}
+
+function abrirModal(id) { document.getElementById(id).classList.add("show"); }
+function fecharModal(id) { document.getElementById(id).classList.remove("show"); }
+
+function setFilterPill(el, filtro) {
+  document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+  el.classList.add("active");
+  estado.filtroPill = filtro;
+  aplicarFiltros();
+}
+
+function getAlocClass(aloc) {
+  if (aloc === "Público") return "pub";
+  if (aloc === "Compartilhado") return "comp";
+  if (aloc === "Variável por setor") return "var";  // R08 — variação setorial: classe dedicada
+  if (aloc === "Privado") return "priv";
+  if (aloc === "N/A") return "na";
+  return "";
+}
+
+// Opções de alocação proposta — adiciona "Variável por setor" se a típica for esta
+function getOpcoesAloc(tipica) {
+  const base = ["Público","Compartilhado","Privado"];
+  if (tipica === "Variável por setor") return ["Variável por setor", ...base];
+  return base;
+}
+
+/* ==================== INICIALIZAÇÃO ==================== */
+
+function inicializarEstado() {
+  // Inicializar estrutura de riscos do núcleo comum
+  NUCLEO_COMUM.forEach(r => {
+    if (!estado.riscos[r.id]) {
+      estado.riscos[r.id] = {
+        sub: r.subcategorias.map(s => ({
+          aloc: s.tipica,
+          just: "",
+          mit: "",
+          excluido: false
+        }))
+      };
+    }
+  });
+}
+
+function carregarRascunho() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const data = JSON.parse(saved);
+      estado = { ...estado, ...data };
+      // Garantir que todos os R01-R16 existam (caso versão antiga)
+      NUCLEO_COMUM.forEach(r => {
+        if (!estado.riscos[r.id]) {
+          estado.riscos[r.id] = {
+            sub: r.subcategorias.map(s => ({ aloc: s.tipica, just: "", mit: "", excluido: false }))
+          };
+        }
+      });
+      preencherIdentificacao();
+      atualizarSaveIndicator(new Date(data._savedAt || Date.now()));
+    }
+  } catch (e) {
+    console.error("Erro ao carregar rascunho:", e);
+  }
+}
+
+// Datas no padrão brasileiro (DD/MM/AAAA).
+function toDataBR(v) {
+  if (!v) return v || '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v).trim());
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : v;
+}
+function parseDataBR(v) {
+  if (!v) return null;
+  const s = String(v).trim();
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+  const iso = br ? `${br[3]}-${br[2]}-${br[1]}` : (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
+  if (!iso) return null;
+  const d = new Date(iso + 'T12:00:00');
+  return isNaN(d) ? null : d;
+}
+
+// Ids dos campos de identificação — usados ao preencher e ao coletar o estado.
+const IDENT_IDS = ["proj-nome","proj-secretaria","proj-periodo","proj-proa","proj-setor","proj-modalidade","proj-valor","proj-prazo","proj-data","proj-responsavel","proj-objeto","proj-fase"];
+
+function preencherIdentificacao() {
+  IDENT_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    const key = id.replace("proj-","");
+    if (el && estado.identificacao[key] !== undefined) {
+      el.value = (id === "proj-data") ? toDataBR(estado.identificacao[key]) : estado.identificacao[key];
+    }
+  });
+}
+
+function coletarIdentificacao() {
+  IDENT_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    const key = id.replace("proj-","");
+    if (el) estado.identificacao[key] = el.value;
+  });
+}
+
+/* ==================== AUTO-SAVE ==================== */
+
+let saveTimer = null;
+function salvarAutomatico() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    coletarIdentificacao();
+    estado._savedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+      atualizarSaveIndicator(new Date());
+    } catch (e) {
+      console.error(e);
+    }
+  }, 500);
+}
+
+function atualizarSaveIndicator(data) {
+  const txt = document.getElementById("save-text");
+  if (!txt) return;
+  const hh = String(data.getHours()).padStart(2, "0");
+  const mm = String(data.getMinutes()).padStart(2, "0");
+  txt.textContent = `Rascunho salvo · ${hh}:${mm}`;
+}
+
+/* ==================== RENDER MATRIZ ==================== */
+
+function renderMatriz(preservarAbertos = false) {
+  const container = document.getElementById("riscos-container");
+  const setor = estado.identificacao.setor || "";
+  const ajustesSetor = AJUSTES_SETORIAIS[setor] || [];
+
+  // Capturar quais riscos estão abertos atualmente
+  const abertos = new Set();
+  if (preservarAbertos) {
+    container.querySelectorAll(".risco.open").forEach(el => {
+      abertos.add(el.dataset.rid);
+    });
+  }
+
+  // Capturar foco atual (textarea/input) para restaurar após render
+  const elFocado = document.activeElement;
+  const focoInfo = elFocado && container.contains(elFocado) ? {
+    tag: elFocado.tagName,
+    rid: elFocado.closest(".risco")?.dataset.rid,
+    sub: elFocado.closest(".subcategoria") ? Array.from(elFocado.closest(".risco-body").querySelectorAll(".subcategoria")).indexOf(elFocado.closest(".subcategoria")) : -1,
+    label: elFocado.previousElementSibling?.textContent || "",
+    selStart: elFocado.selectionStart,
+    selEnd: elFocado.selectionEnd
+  } : null;
+
+  let html = "";
+
+  NUCLEO_COMUM.forEach(r => {
+    html += renderRisco(r, ajustesSetor);
+  });
+
+  // Riscos novos (customizados)
+  estado.novos.forEach((r, idx) => {
+    html += renderRiscoCustomizado(r, idx);
+  });
+
+  container.innerHTML = html;
+
+  // Restaurar accordions abertos
+  if (preservarAbertos) {
+    abertos.forEach(rid => {
+      const el = container.querySelector(`.risco[data-rid="${rid}"]`);
+      if (el) el.classList.add("open");
+    });
+  }
+
+  // Restaurar foco se possível
+  if (focoInfo && focoInfo.rid) {
+    const riscoEl = container.querySelector(`.risco[data-rid="${focoInfo.rid}"]`);
+    if (riscoEl && focoInfo.sub >= 0) {
+      const subEl = riscoEl.querySelectorAll(".subcategoria")[focoInfo.sub];
+      if (subEl) {
+        const candidatos = subEl.querySelectorAll(focoInfo.tag.toLowerCase());
+        for (const c of candidatos) {
+          const labelText = c.previousElementSibling?.textContent || c.parentElement?.previousElementSibling?.textContent || "";
+          if (labelText === focoInfo.label || labelText.includes(focoInfo.label.slice(0, 20))) {
+            c.focus();
+            try {
+              if (focoInfo.selStart !== null) c.setSelectionRange(focoInfo.selStart, focoInfo.selEnd);
+            } catch (e) {}
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // Bind toggle (apenas no header — ignora cliques em controles de form)
+  container.querySelectorAll(".risco-header").forEach(h => {
+    // Acessibilidade — torna o header operável por teclado e expõe estado expandido
+    if (!h.hasAttribute('role')) {
+      h.setAttribute('role', 'button');
+      h.setAttribute('tabindex', '0');
+      h.setAttribute('aria-expanded', h.parentElement.classList.contains('open') ? 'true' : 'false');
+    }
+    const toggleHandler = (e) => {
+      if (e.target.closest("button") || e.target.closest("input") || e.target.closest("label") || e.target.closest("textarea") || e.target.closest("select") || e.target.closest(".risco-body")) return;
+      const isOpen = h.parentElement.classList.toggle("open");
+      h.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    };
+    h.addEventListener("click", toggleHandler);
+    h.addEventListener("keydown", (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleHandler(e);
+      }
+    });
+  });
+
+  atualizarProgresso();
+  aplicarFiltros();
+}
+
+function renderRisco(r, ajustesSetor) {
+  const dados = estado.riscos[r.id];
+  const ajustes = ajustesSetor.filter(a => a.ref === r.id);
+  const temAjuste = ajustes.length > 0;
+
+  let statusBadges = "";
+  let temDesvio = false;
+  let temPendencia = false;
+  let temExcluido = false;
+  let totalSub = 0;
+  let preenchidas = 0;
+
+  dados.sub.forEach((s, i) => {
+    if (s.excluido) { temExcluido = true; return; }
+    totalSub++;
+    if (s.aloc !== r.subcategorias[i].tipica) {
+      temDesvio = true;
+      if (!s.just || s.just.trim().length === 0) {
+        temPendencia = true;
+      }
+    }
+    if (s.aloc) preenchidas++;
+  });
+
+  if (temAjuste) statusBadges += `<span class="badge badge-setor">Ajuste setorial</span>`;
+  if (temDesvio && !temPendencia) statusBadges += `<span class="badge badge-desvio">Desvio justificado</span>`;
+  if (temPendencia) statusBadges += `<span class="badge badge-pendente">Pendência</span>`;
+  if (!temPendencia && !temDesvio && totalSub > 0) statusBadges += `<span class="badge badge-ok">Alinhado à alocação típica</span>`;
+  if (temExcluido) statusBadges += `<span class="badge badge-na">Itens N/A</span>`;
+
+  let html = `<div class="risco" data-rid="${r.id}" data-tem-ajuste="${temAjuste}" data-tem-pendencia="${temPendencia}" data-tem-desvio="${temDesvio}">
+    <div class="risco-header">
+      <span class="risco-numero">${r.id}</span>
+      <span class="risco-titulo">${r.titulo}</span>
+      <div class="risco-status">${statusBadges}</div>
+      <div class="risco-toggle">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+    <div class="risco-body">
+      <div class="risco-descricao">${r.descricao}</div>
+      <div class="subcategorias">`;
+
+  r.subcategorias.forEach((s, i) => {
+    const dadosSub = dados.sub[i];
+    const desvio = dadosSub.aloc !== s.tipica && !dadosSub.excluido;
+    const justFalta = desvio && (!dadosSub.just || dadosSub.just.trim().length === 0);
+
+    html += `<div class="subcategoria" ${dadosSub.excluido ? 'style="opacity:0.4"' : ""}>
+      <div class="subcategoria-head">
+        <div>
+          <div class="subcategoria-titulo">→ ${s.titulo}</div>
+          <div class="subcategoria-fundamentacao">${s.fund}</div>
+        </div>
+        <button class="btn-mini" onclick="toggleExcluido('${r.id}',${i})">${dadosSub.excluido ? "Reativar" : "Excluir (N/A)"}</button>
+      </div>
+
+      ${dadosSub.excluido ? "" : `
+      <div class="alocacao-row">
+        <div>
+          <div class="alocacao-tipica-label">Alocação típica</div>
+          <span class="badge badge-${getAlocClass(s.tipica)}" style="margin-top:4px;display:inline-block">${s.tipica}</span>
+        </div>
+        <div>
+          <div class="alocacao-tipica-label">Alocação proposta</div>
+          <div class="radio-group" style="margin-top:4px">
+            ${getOpcoesAloc(s.tipica).map(opt => `
+              <label class="radio-option ${dadosSub.aloc === opt ? "checked-" + getAlocClass(opt) : ""}">
+                <input type="radio" name="aloc-${r.id}-${i}" value="${opt}" ${dadosSub.aloc === opt ? "checked" : ""} onchange="atualizarAloc('${r.id}',${i},'${opt}')">
+                ${opt}
+              </label>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+
+      ${desvio ? `
+        <div class="justificativa-required">
+          <div class="justificativa-required-label">⚠ Desvio da alocação típica — justificativa obrigatória</div>
+          <textarea class="field-textarea" placeholder="Justifique o desvio da alocação típica recomendada..." onchange="atualizarJust('${r.id}',${i},this.value)">${dadosSub.just || ""}</textarea>
+        </div>
+      ` : `
+        <div class="field-mitigacao">
+          <label class="field-label" style="display:block;margin-bottom:4px">Justificativa (opcional)</label>
+          <textarea class="field-textarea" placeholder="Justificativa adicional, se aplicável..." onchange="atualizarJust('${r.id}',${i},this.value)">${dadosSub.just || ""}</textarea>
+        </div>
+      `}
+
+      <div class="field-mitigacao">
+        <label class="field-label" style="display:block;margin-bottom:4px">Medidas de mitigação</label>
+        <textarea class="field-textarea" placeholder="Mecanismos contratuais, garantias, seguros, gatilhos de reequilíbrio, prazos, indicadores de desempenho, cláusulas específicas..." onchange="atualizarMit('${r.id}',${i},this.value)">${dadosSub.mit || ""}</textarea>
+      </div>
+      `}
+    </div>`;
+  });
+
+  html += `</div>`;
+
+  // Ajustes setoriais
+  if (temAjuste) {
+    ajustes.forEach(a => {
+      html += `<div class="ajuste-setorial">
+        <div class="ajuste-setorial-header">
+          <span class="ajuste-setorial-titulo">◈ Ajuste Setorial · ${(estado.identificacao.setor || "").toUpperCase()}</span>
+          <span class="badge badge-${getAlocClass(a.aloc)}">${a.aloc}</span>
+        </div>
+        <div class="ajuste-setorial-conteudo"><strong>${a.ajuste}.</strong></div>
+        <div class="ajuste-setorial-fund">${a.fund}</div>
+      </div>`;
+    });
+  }
+
+  html += `</div></div>`;
+  return html;
+}
+
+function renderRiscoCustomizado(r, idx) {
+  const desvio = r.aloc && r.aloc !== r.tipica;
+  const justFalta = desvio && (!r.just || r.just.trim().length === 0);
+
+  let badges = `<span class="badge" style="background:#FEF3C7;color:#B45309;border:1px solid #FCD34D">Customizado</span>`;
+  if (justFalta) badges += `<span class="badge badge-pendente">Pendência</span>`;
+
+  return `<div class="risco" data-rid="C${idx}" data-tem-pendencia="${justFalta}" data-tem-desvio="${desvio}">
+    <div class="risco-header">
+      <span class="risco-numero" style="background:#FEF3C7;color:#B45309">C${String(idx+1).padStart(2,"0")}</span>
+      <span class="risco-titulo">${r.titulo}</span>
+      <div class="risco-status">${badges}</div>
+      <div class="risco-toggle">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+    <div class="risco-body">
+      <div class="risco-descricao">${r.descricao || "<em>Sem descrição</em>"}</div>
+      <div class="subcategorias">
+        <div class="subcategoria">
+          <div class="alocacao-row">
+            <div>
+              <div class="alocacao-tipica-label">Alocação típica</div>
+              <span class="badge badge-${getAlocClass(r.tipica)}" style="margin-top:4px;display:inline-block">${r.tipica}</span>
+            </div>
+            <div>
+              <div class="alocacao-tipica-label">Alocação proposta</div>
+              <div class="radio-group" style="margin-top:4px">
+                ${["Público","Compartilhado","Privado"].map(opt => `
+                  <label class="radio-option ${r.aloc === opt ? "checked-" + getAlocClass(opt) : ""}">
+                    <input type="radio" name="aloc-C${idx}" value="${opt}" ${r.aloc === opt ? "checked" : ""} onchange="atualizarNovoAloc(${idx},'${opt}')">
+                    ${opt}
+                  </label>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+
+          <div class="field-mitigacao">
+            <label class="field-label" style="display:block;margin-bottom:4px">Justificativa ${desvio ? "<span class='req'>*</span>" : "(opcional)"}</label>
+            <textarea class="field-textarea" placeholder="Justificativa..." onchange="atualizarNovoJust(${idx},this.value)">${r.just || ""}</textarea>
+          </div>
+          <div class="field-mitigacao">
+            <label class="field-label" style="display:block;margin-bottom:4px">Medidas de mitigação</label>
+            <textarea class="field-textarea" placeholder="Mecanismos contratuais, garantias, seguros..." onchange="atualizarNovoMit(${idx},this.value)">${r.mit || ""}</textarea>
+          </div>
+
+          <div class="risco-actions">
+            <button class="btn-mini" onclick="removerRiscoCustomizado(${idx})">✕ Remover este risco</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ==================== HANDLERS ==================== */
+
+function atualizarAloc(rid, idx, valor) {
+  estado.riscos[rid].sub[idx].aloc = valor;
+  salvarAutomatico();
+  atualizarProgresso();
+  renderMatriz(true);
+}
+
+function atualizarJust(rid, idx, valor) {
+  estado.riscos[rid].sub[idx].just = valor;
+  salvarAutomatico();
+  atualizarProgresso();
+  // Re-render para atualizar badges (preservando estado aberto)
+  renderMatriz(true);
+}
+
+function atualizarMit(rid, idx, valor) {
+  estado.riscos[rid].sub[idx].mit = valor;
+  salvarAutomatico();
+  atualizarProgresso();
+}
+
+function toggleExcluido(rid, idx) {
+  estado.riscos[rid].sub[idx].excluido = !estado.riscos[rid].sub[idx].excluido;
+  salvarAutomatico();
+  atualizarProgresso();
+  renderMatriz(true);
+}
+
+function atualizarNovoAloc(idx, valor) {
+  estado.novos[idx].aloc = valor;
+  salvarAutomatico();
+  atualizarProgresso();
+  renderMatriz(true);
+}
+
+function atualizarNovoJust(idx, valor) {
+  estado.novos[idx].just = valor;
+  salvarAutomatico();
+  atualizarProgresso();
+  renderMatriz(true);
+}
+
+function atualizarNovoMit(idx, valor) {
+  estado.novos[idx].mit = valor;
+  salvarAutomatico();
+  atualizarProgresso();
+}
+
+function removerRiscoCustomizado(idx) {
+  if (confirm("Remover este risco customizado?")) {
+    estado.novos.splice(idx, 1);
+    salvarAutomatico();
+    renderMatriz(true);
+  }
+}
+
+function abrirModalNovoRisco() {
+  document.getElementById("novo-risco-titulo").value = "";
+  document.getElementById("novo-risco-desc").value = "";
+  document.getElementById("novo-risco-tipica").value = "Compartilhado";
+  abrirModal("modal-novo-risco");
+  // Foco automático no campo de título — acessibilidade
+  setTimeout(() => {
+    const t = document.getElementById("novo-risco-titulo");
+    if (t) t.focus();
+  }, 50);
+}
+
+// Esc fecha qualquer modal aberto
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+});
+
+function adicionarNovoRisco() {
+  const titulo = document.getElementById("novo-risco-titulo").value.trim();
+  if (!titulo) {
+    showToast("Informe o título do risco", "error");
+    return;
+  }
+  const tipica = document.getElementById("novo-risco-tipica").value;
+  estado.novos.push({
+    titulo,
+    descricao: document.getElementById("novo-risco-desc").value.trim(),
+    tipica,
+    aloc: tipica,
+    just: "",
+    mit: ""
+  });
+  salvarAutomatico();
+  fecharModal("modal-novo-risco");
+  renderMatriz();
+  showToast("Risco customizado adicionado");
+}
+
+function atualizarSetor() {
+  estado.identificacao.setor = document.getElementById("proj-setor").value;
+  salvarAutomatico();
+  renderMatriz();
+}
+
+/* ==================== FILTROS ==================== */
+
+function aplicarFiltros() {
+  const busca = (document.getElementById("filter-busca")?.value || "").toLowerCase().trim();
+  const filtro = estado.filtroPill;
+
+  document.querySelectorAll(".risco").forEach(el => {
+    const titulo = el.querySelector(".risco-titulo")?.textContent.toLowerCase() || "";
+    const numero = el.querySelector(".risco-numero")?.textContent.toLowerCase() || "";
+    const desc = el.querySelector(".risco-descricao")?.textContent.toLowerCase() || "";
+
+    let mostrar = true;
+    if (busca && !(titulo.includes(busca) || numero.includes(busca) || desc.includes(busca))) {
+      mostrar = false;
+    }
+    if (filtro === "pendentes" && el.dataset.temPendencia !== "true") mostrar = false;
+    if (filtro === "desvios" && el.dataset.temDesvio !== "true") mostrar = false;
+    if (filtro === "setorial" && el.dataset.temAjuste !== "true") mostrar = false;
+
+    el.style.display = mostrar ? "" : "none";
+  });
+}
+
+function expandirTodos() {
+  const todosAbertos = Array.from(document.querySelectorAll(".risco")).every(r => r.classList.contains("open"));
+  document.querySelectorAll(".risco").forEach(r => {
+    r.classList.toggle("open", !todosAbertos);
+  });
+  const btn = document.getElementById("btn-expandir");
+  if (btn) btn.textContent = todosAbertos ? "Expandir todos" : "Recolher todos";
+}
+
+/* ==================== PROGRESSO ==================== */
+
+function atualizarProgresso() {
+  let total = 0, preenchidas = 0, pendencias = 0;
+  NUCLEO_COMUM.forEach(r => {
+    const dados = estado.riscos[r.id];
+    dados.sub.forEach((s, i) => {
+      if (s.excluido) return;
+      total++;
+      const tipica = r.subcategorias[i].tipica;
+      const desvio = s.aloc !== tipica;
+      // "Preenchida" = sem desvio OU desvio justificado (mitigação é documentação opcional)
+      const completa = !desvio || (s.just && s.just.trim().length > 0);
+      if (completa) preenchidas++;
+      if (desvio && (!s.just || s.just.trim().length === 0)) pendencias++;
+    });
+  });
+  estado.novos.forEach(r => {
+    total++;
+    const desvio = r.aloc !== r.tipica;
+    const completa = !desvio || (r.just && r.just.trim().length > 0);
+    if (completa) preenchidas++;
+    if (desvio && (!r.just || r.just.trim().length === 0)) pendencias++;
+  });
+
+  const pct = total ? Math.round((preenchidas / total) * 100) : 0;
+  document.getElementById("progresso-pct").textContent = pct + "%";
+  document.getElementById("progresso-fill").style.width = pct + "%";
+  document.getElementById("progresso-detalhe").textContent = `${preenchidas} de ${total} subcategorias completas (mitigação + justificativa quando aplicável)`;
+  document.getElementById("progresso-pendencias").textContent = pendencias > 0 ? `⚠ ${pendencias} pendência(s) de justificativa` : "";
+}
+
+/* ==================== DASHBOARD ==================== */
+
+function calcularEstatisticas() {
+  const stats = { pub: 0, comp: 0, priv: 0, na: 0, desvios: 0, pendencias: 0, semMit: 0, comMit: 0 };
+  const porCategoria = {};
+  let tipicaPub = 0, tipicaComp = 0, tipicaPriv = 0;
+
+  NUCLEO_COMUM.forEach(r => {
+    porCategoria[r.id] = { pub: 0, comp: 0, priv: 0, titulo: r.titulo };
+    const dados = estado.riscos[r.id];
+    dados.sub.forEach((s, i) => {
+      if (s.excluido) { stats.na++; return; }
+      const tipica = r.subcategorias[i].tipica;
+      if (tipica === "Público") tipicaPub++;
+      else if (tipica === "Compartilhado") tipicaComp++;
+      else if (tipica === "Privado") tipicaPriv++;
+
+      if (s.aloc === "Público") { stats.pub++; porCategoria[r.id].pub++; }
+      else if (s.aloc === "Compartilhado") { stats.comp++; porCategoria[r.id].comp++; }
+      else if (s.aloc === "Privado") { stats.priv++; porCategoria[r.id].priv++; }
+      else if (s.aloc === "Variável por setor") { stats.comp++; porCategoria[r.id].comp++; }
+      // Nota: "Variável por setor" agrega visualmente em Compartilhado nos contadores
+      // do dashboard, alinhado com o tratamento da planilha canônica.
+
+      if (s.aloc !== tipica) {
+        stats.desvios++;
+        if (!s.just || s.just.trim().length === 0) stats.pendencias++;
+      }
+      if (s.mit && s.mit.trim().length > 0) stats.comMit++;
+      else stats.semMit++;
+    });
+  });
+
+  estado.novos.forEach(r => {
+    if (r.aloc === "Público") stats.pub++;
+    else if (r.aloc === "Compartilhado") stats.comp++;
+    else if (r.aloc === "Privado") stats.priv++;
+    if (r.tipica === "Público") tipicaPub++;
+    else if (r.tipica === "Compartilhado") tipicaComp++;
+    else if (r.tipica === "Privado") tipicaPriv++;
+    if (r.aloc !== r.tipica) {
+      stats.desvios++;
+      if (!r.just || r.just.trim().length === 0) stats.pendencias++;
+    }
+    if (r.mit && r.mit.trim().length > 0) stats.comMit++;
+    else stats.semMit++;
+  });
+
+  return { stats, porCategoria, tipica: { pub: tipicaPub, comp: tipicaComp, priv: tipicaPriv } };
+}
+
+function atualizarDashboard() {
+  const { stats, porCategoria, tipica } = calcularEstatisticas();
+
+  document.getElementById("m-pub").textContent = stats.pub;
+  document.getElementById("m-comp").textContent = stats.comp;
+  document.getElementById("m-priv").textContent = stats.priv;
+  document.getElementById("m-desvios").textContent = stats.desvios;
+
+  // Chart 1 - Distribuição (rosca)
+  const ctx1 = document.getElementById("chart-distribuicao");
+  if (chartDistribuicao) chartDistribuicao.destroy();
+  chartDistribuicao = new Chart(ctx1, {
+    type: "doughnut",
+    data: {
+      labels: ["Público", "Compartilhado", "Privado"],
+      datasets: [{
+        data: [stats.pub, stats.comp, stats.priv],
+        backgroundColor: ["#1F4E79", "#C65911", "#385723"],
+        borderWidth: 2,
+        borderColor: "#fff"
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "bottom", labels: { font: { family: "'IBM Plex Sans'", size: 12 }, padding: 14 } }
+      },
+      cutout: "60%"
+    }
+  });
+
+  // Chart 2 - Comparativo (barras)
+  const ctx2 = document.getElementById("chart-comparativo");
+  if (chartComparativo) chartComparativo.destroy();
+  chartComparativo = new Chart(ctx2, {
+    type: "bar",
+    data: {
+      labels: ["Público", "Compartilhado", "Privado"],
+      datasets: [
+        { label: "Alocação Típica", data: [tipica.pub, tipica.comp, tipica.priv], backgroundColor: "rgba(31,139,124,0.25)", borderColor: "#1F8B7C", borderWidth: 1.5 },
+        { label: "Alocação Proposta", data: [stats.pub, stats.comp, stats.priv], backgroundColor: "rgba(0,51,102,0.7)", borderColor: "#003366", borderWidth: 1.5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { font: { family: "'IBM Plex Sans'", size: 12 }, padding: 14 } } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+
+  // Chart 3 - Por Categoria (barras empilhadas)
+  const ctx3 = document.getElementById("chart-categorias");
+  if (chartCategorias) chartCategorias.destroy();
+  const labels = Object.keys(porCategoria);
+  chartCategorias = new Chart(ctx3, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "Público", data: labels.map(l => porCategoria[l].pub), backgroundColor: "#1F4E79" },
+        { label: "Compartilhado", data: labels.map(l => porCategoria[l].comp), backgroundColor: "#C65911" },
+        { label: "Privado", data: labels.map(l => porCategoria[l].priv), backgroundColor: "#385723" }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      indexAxis: "y",
+      plugins: {
+        legend: { position: "bottom", labels: { font: { family: "'IBM Plex Sans'", size: 11 }, padding: 12 } },
+        tooltip: { callbacks: { title: ctx => porCategoria[ctx[0].label].titulo } }
+      },
+      scales: { x: { stacked: true, ticks: { stepSize: 1 } }, y: { stacked: true } }
+    }
+  });
+
+  // Chart 4 - Mitigação
+  const ctx4 = document.getElementById("chart-mitigacao");
+  if (chartMitigacao) chartMitigacao.destroy();
+  chartMitigacao = new Chart(ctx4, {
+    type: "doughnut",
+    data: {
+      labels: ["Com mitigação registrada", "Sem mitigação"],
+      datasets: [{
+        data: [stats.comMit, stats.semMit],
+        backgroundColor: ["#1F8B7C", "#E5E7EB"],
+        borderWidth: 2,
+        borderColor: "#fff"
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { font: { family: "'IBM Plex Sans'", size: 12 }, padding: 14 } } },
+      cutout: "55%"
+    }
+  });
+
+  // Alertas
+  renderAlertas(stats);
+}
+
+function renderAlertas(stats) {
+  const lista = document.getElementById("alertas-lista");
+  const alertas = [];
+
+  if (!estado.identificacao.nome) alertas.push({ cod: "ID", msg: "Nome do projeto ainda não preenchido na aba Identificação." });
+  if (!estado.identificacao.setor) alertas.push({ cod: "ID", msg: "Setor não selecionado — ajustes setoriais não serão exibidos no relatório." });
+  if (stats.pendencias > 0) alertas.push({ cod: "DOC", msg: `Existem ${stats.pendencias} desvios da alocação típica sem justificativa registrada. Esses pontos devem ser justificados antes da emissão do parecer final.` });
+
+  // Alertas RS específicos
+  const r03 = estado.riscos["R03"];
+  const climaticosIdx = NUCLEO_COMUM.find(r => r.id === "R03").subcategorias.findIndex(s => s.titulo.includes("climáticos extremos"));
+  if (climaticosIdx >= 0 && r03 && (!r03.sub[climaticosIdx].mit || r03.sub[climaticosIdx].mit.trim().length === 0)) {
+    alertas.push({ cod: "RS", msg: "Risco climático extremo (R03) sem medidas de mitigação específicas. Considerar gatilhos quantitativos (cota fluviométrica, alertas INMET/CEMADEN, declaração de situação de emergência)." });
+  }
+
+  const r15 = estado.riscos["R15"];
+  const fiscalIdx = NUCLEO_COMUM.find(r => r.id === "R15").subcategorias.findIndex(s => s.titulo.includes("Capacidade de pagamento"));
+  if (fiscalIdx >= 0 && r15 && (!r15.sub[fiscalIdx].mit || r15.sub[fiscalIdx].mit.trim().length === 0)) {
+    alertas.push({ cod: "RS", msg: "Capacidade de pagamento da AC (R15) sem mitigação registrada. Verificar configuração das garantias via fundo especial (art. 15, Lei 12.234/2005) e capacidade fiscal do Estado." });
+  }
+
+  const r01 = estado.riscos["R01"];
+  const indigIdx = NUCLEO_COMUM.find(r => r.id === "R01").subcategorias.findIndex(s => s.titulo.includes("indígenas"));
+  if (indigIdx >= 0 && r01 && (!r01.sub[indigIdx].mit || r01.sub[indigIdx].mit.trim().length === 0)) {
+    alertas.push({ cod: "RS", msg: "Direitos indígenas/quilombolas (R01) sem mitigação registrada. No RS, mapear comunidades Kaingang, Guarani e quilombolas; observar Convenção 169/OIT (consulta prévia)." });
+  }
+
+  if (stats.semMit > 5) alertas.push({ cod: "MIT", msg: `${stats.semMit} subcategorias sem medidas de mitigação registradas. Recomenda-se documentar mecanismos contratuais para todas as alocações.` });
+
+  if (alertas.length === 0) {
+    lista.innerHTML = `<div class="alerta-item" style="background:#F0FDF4;border-color:#BBF7D0"><span class="alerta-codigo" style="color:#15803D">OK</span><span>Nenhum alerta crítico no momento. Continue documentando justificativas e medidas de mitigação.</span></div>`;
+    return;
+  }
+
+  lista.innerHTML = alertas.map(a => `<div class="alerta-item">
+    <span class="alerta-codigo">${a.cod}</span>
+    <span>${a.msg}</span>
+  </div>`).join("");
+}
+
+/* ==================== RELATÓRIO ==================== */
+
+function atualizarRelatorio() {
+  coletarIdentificacao();
+  const id = estado.identificacao;
+  const setor = id.setor || "";
+  const ajustesSetor = AJUSTES_SETORIAIS[setor] || [];
+  const setorLabel = {
+    rodovias: "Rodovias e Transportes",
+    saude: "Saúde (Hospitais e UPAs)",
+    educacao: "Educação (Escolas e Creches)",
+    saneamento: "Saneamento e Distribuição de Água",
+    outro: "Outro"
+  }[setor] || "Não informado";
+
+  const { stats } = calcularEstatisticas();
+  const total = stats.pub + stats.comp + stats.priv;
+  const dataFmt = (() => { const d = parseDataBR(id.data); return d ? d.toLocaleDateString("pt-BR") : (id.data || "—"); })();
+
+  let html = `
+    <div class="rel-header">
+      <div class="rel-logos">
+        <img src="assets/m2-gov-rs.svg" alt="Governo do RS — Secretaria da Fazenda" class="rel-logo-gov">
+        <img src="assets/m2-cage.jpg" alt="CAGE" class="rel-logo-cage">
+      </div>
+      <div class="rel-instituicao">Estado do Rio Grande do Sul</div>
+      <div class="rel-instituicao-2">Secretaria da Fazenda · Contadoria e Auditoria-Geral do Estado (CAGE)</div>
+      <div class="rel-titulo-doc">Matriz de Alocação de Riscos</div>
+      <div class="rel-projeto">${id.nome || "<em>Projeto sem nome</em>"}</div>
+    </div>
+
+    <div class="rel-section">
+      <h3 class="rel-section-title">1. Dados Cadastrais do Projeto</h3>
+      <div class="rel-info-grid">
+        <div class="rel-info-label">Nome do projeto</div><div class="rel-info-value">${id.nome || "—"}</div>
+        <div class="rel-info-label">Setor</div><div class="rel-info-value">${setorLabel}</div>
+        <div class="rel-info-label">Modalidade</div><div class="rel-info-value">${id.modalidade || "—"}</div>
+        <div class="rel-info-label">Secretaria/Órgão</div><div class="rel-info-value">${id.secretaria || "—"}</div>
+        <div class="rel-info-label">Valor estimado</div><div class="rel-info-value">${id.valor ? "R$ " + id.valor : "—"}</div>
+        <div class="rel-info-label">Prazo</div><div class="rel-info-value">${id.prazo ? id.prazo + " anos" : "—"}</div>
+        <div class="rel-info-label">Fase atual</div><div class="rel-info-value">${id.fase || "—"}</div>
+        <div class="rel-info-label">Data da avaliação</div><div class="rel-info-value">${dataFmt}</div>
+        <div class="rel-info-label">Responsável</div><div class="rel-info-value">${id.responsavel || "—"}</div>
+        ${id.objeto ? `<div class="rel-info-label">Objeto</div><div class="rel-info-value">${id.objeto}</div>` : ""}
+      </div>
+    </div>
+
+    <div class="rel-section">
+      <h3 class="rel-section-title">2. Sumário Executivo</h3>
+      <div class="rel-resumo-grid">
+        <div class="rel-resumo-item"><div class="rel-resumo-num pub">${stats.pub}</div><div class="rel-resumo-label">Público</div></div>
+        <div class="rel-resumo-item"><div class="rel-resumo-num comp">${stats.comp}</div><div class="rel-resumo-label">Compartilhado</div></div>
+        <div class="rel-resumo-item"><div class="rel-resumo-num priv">${stats.priv}</div><div class="rel-resumo-label">Privado</div></div>
+        <div class="rel-resumo-item"><div class="rel-resumo-num na">${stats.na}</div><div class="rel-resumo-label">Não aplicável</div></div>
+      </div>
+      <p style="font-size: 12px; line-height: 1.6; color: var(--ink-soft); margin-top: 12px;">
+        A matriz de alocação avaliou ${total + stats.na} subcategorias de risco distribuídas em 16 categorias do núcleo comum${estado.novos.length > 0 ? ` e ${estado.novos.length} risco(s) customizado(s)` : ""}, das quais ${total} foram consideradas aplicáveis ao projeto.
+        Foram registrados ${stats.desvios} desvios em relação à alocação típica recomendada${stats.pendencias > 0 ? `, dos quais ${stats.pendencias} ainda carece(m) de justificativa formal` : ", todos devidamente justificados"}.
+        Medidas de mitigação foram registradas em ${stats.comMit} de ${stats.comMit + stats.semMit} pontos avaliados.
+      </p>
+    </div>
+
+    <div class="rel-section">
+      <h3 class="rel-section-title">3. Matriz Consolidada</h3>
+      <p style="font-size: 10px; color: var(--ink-light); margin-top: 8px; font-style: italic;">Legenda: P = Público · C = Compartilhado · Pv = Privado · N/A = Não aplicável (excluído da avaliação)</p>
+      <table class="rel-table">
+        <thead>
+          <tr><th style="width: 40px">Cód.</th><th>Categoria de risco</th><th style="width: 80px">Típica</th><th style="width: 80px">Proposta</th><th style="width: 60px">Desvio</th></tr>
+        </thead>
+        <tbody>
+  `;
+
+  NUCLEO_COMUM.forEach(r => {
+    const dados = estado.riscos[r.id];
+    let pub = 0, comp = 0, priv = 0, na = 0, desvios = 0;
+    let predominanteTip = { pub: 0, comp: 0, priv: 0 };
+    dados.sub.forEach((s, i) => {
+      if (s.excluido) { na++; return; }
+      const t = r.subcategorias[i].tipica;
+      if (t === "Público") predominanteTip.pub++;
+      else if (t === "Compartilhado") predominanteTip.comp++;
+      else if (t === "Privado") predominanteTip.priv++;
+      if (s.aloc === "Público") pub++;
+      else if (s.aloc === "Compartilhado") comp++;
+      else if (s.aloc === "Privado") priv++;
+      if (s.aloc !== t) desvios++;
+    });
+    const propResumo = `${pub > 0 ? pub + "P " : ""}${comp > 0 ? comp + "C " : ""}${priv > 0 ? priv + "Pv " : ""}${na > 0 ? na + "N/A" : ""}`.trim();
+    const tipResumo = `${predominanteTip.pub > 0 ? predominanteTip.pub + "P " : ""}${predominanteTip.comp > 0 ? predominanteTip.comp + "C " : ""}${predominanteTip.priv > 0 ? predominanteTip.priv + "Pv" : ""}`.trim();
+
+    html += `<tr>
+      <td class="num">${r.id}</td>
+      <td>${r.titulo}</td>
+      <td style="font-size:10px">${tipResumo}</td>
+      <td style="font-size:10px;font-weight:600">${propResumo}</td>
+      <td style="text-align:center">${desvios > 0 ? `<span style="color:var(--rs-ambar);font-weight:600">${desvios}</span>` : "—"}</td>
+    </tr>`;
+  });
+
+  estado.novos.forEach((r, idx) => {
+    html += `<tr>
+      <td class="num">C${String(idx+1).padStart(2,"0")}</td>
+      <td>${r.titulo} <em style="color:var(--ink-light);font-size:10px">(customizado)</em></td>
+      <td style="font-size:10px">${r.tipica.charAt(0)}</td>
+      <td style="font-size:10px;font-weight:600">${r.aloc ? r.aloc.charAt(0) : "—"}</td>
+      <td style="text-align:center">${r.aloc !== r.tipica ? `<span style="color:var(--rs-ambar);font-weight:600">1</span>` : "—"}</td>
+    </tr>`;
+  });
+
+  html += `</tbody></table>
+  </div>`;
+
+  // Detalhamento por categoria
+  html += `<div class="rel-section" style="page-break-before: always">
+    <h3 class="rel-section-title">4. Detalhamento por Categoria de Risco</h3>`;
+
+  NUCLEO_COMUM.forEach(r => {
+    const dados = estado.riscos[r.id];
+    const ajustes = ajustesSetor.filter(a => a.ref === r.id);
+    const aplicaveis = dados.sub.filter(s => !s.excluido).length;
+    if (aplicaveis === 0 && ajustes.length === 0) return;
+
+    html += `<div class="rel-risco-detalhe">
+      <div class="rel-risco-detalhe-header">
+        <span class="rel-risco-detalhe-titulo">${r.id} · ${r.titulo}</span>
+      </div>
+      <div style="font-size: 11px; color: var(--ink-soft); font-style: italic; margin-bottom: 8px;">${r.descricao}</div>`;
+
+    r.subcategorias.forEach((s, i) => {
+      const dadosSub = dados.sub[i];
+      if (dadosSub.excluido) return;
+      const desvio = dadosSub.aloc !== s.tipica;
+      html += `<div class="rel-risco-detalhe-subitem">
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
+          <div style="flex:1"><strong>${s.titulo}</strong></div>
+          <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+            <span style="font-size:9px;color:var(--ink-light)">Típica:</span>
+            <span class="badge badge-${getAlocClass(s.tipica)}">${s.tipica}</span>
+            <span style="font-size:9px;color:var(--ink-light)">→ Proposta:</span>
+            <span class="badge badge-${getAlocClass(dadosSub.aloc)}">${dadosSub.aloc}</span>
+          </div>
+        </div>
+        <div style="font-size: 10px; color: var(--ink-light); margin-top: 4px;">${s.fund}</div>
+        ${desvio && dadosSub.just ? `<div class="rel-just"><div class="rel-just-label">Justificativa do desvio</div>${dadosSub.just}</div>` : ""}
+        ${desvio && !dadosSub.just ? `<div class="rel-just"><div class="rel-just-label" style="color:var(--rs-vermelho)">⚠ Justificativa pendente</div></div>` : ""}
+        ${dadosSub.mit ? `<div class="rel-mit"><div class="rel-mit-label">Medidas de mitigação</div>${dadosSub.mit}</div>` : ""}
+      </div>`;
+    });
+
+    // Ajustes setoriais
+    ajustes.forEach(a => {
+      html += `<div class="rel-ajuste-set">
+        <div class="rel-ajuste-set-label">Ajuste setorial · ${setorLabel}</div>
+        <div><strong>${a.ajuste}</strong> — Alocação: <strong>${a.aloc}</strong></div>
+        <div style="font-size: 10px; color: var(--ink-light); margin-top: 4px;">${a.fund}</div>
+      </div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  // Riscos customizados
+  if (estado.novos.length > 0) {
+    estado.novos.forEach((r, idx) => {
+      const desvio = r.aloc !== r.tipica;
+      html += `<div class="rel-risco-detalhe" style="border-left-color:#B45309">
+        <div class="rel-risco-detalhe-header">
+          <span class="rel-risco-detalhe-titulo">C${String(idx+1).padStart(2,"0")} · ${r.titulo} <em style="color:var(--ink-light);font-size:11px;font-weight:400">(risco customizado)</em></span>
+        </div>
+        ${r.descricao ? `<div style="font-size: 11px; color: var(--ink-soft); font-style: italic; margin-bottom: 8px;">${r.descricao}</div>` : ""}
+        <div class="rel-risco-detalhe-subitem">
+          <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
+            <div style="flex:1"><strong>Avaliação</strong></div>
+            <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+              <span style="font-size:9px;color:var(--ink-light)">Típica:</span>
+              <span class="badge badge-${getAlocClass(r.tipica)}">${r.tipica}</span>
+              <span style="font-size:9px;color:var(--ink-light)">→ Proposta:</span>
+              <span class="badge badge-${getAlocClass(r.aloc)}">${r.aloc || "—"}</span>
+            </div>
+          </div>
+          ${desvio && r.just ? `<div class="rel-just"><div class="rel-just-label">Justificativa do desvio</div>${r.just}</div>` : ""}
+          ${desvio && !r.just ? `<div class="rel-just"><div class="rel-just-label" style="color:var(--rs-vermelho)">⚠ Justificativa pendente</div></div>` : ""}
+          ${r.mit ? `<div class="rel-mit"><div class="rel-mit-label">Medidas de mitigação</div>${r.mit}</div>` : ""}
+        </div>
+      </div>`;
+    });
+  }
+
+  html += `</div>`;
+
+  // Base legal
+  html += `<div class="rel-section">
+    <h3 class="rel-section-title">5. Base Legal e Referencial</h3>
+    <p style="font-size: 11px; line-height: 1.7;">
+      <strong>Federal:</strong> Lei 8.987/1995 (Concessões); Lei 11.079/2004 (PPP); Lei 14.026/2020 (Marco do Saneamento). <br>
+      <strong>Estadual — RS:</strong> Lei 10.086/1994 (Concessões); Lei 12.234/2005 (PPPs); Lei 14.875/2016 (Concessões Rodoviárias); Decreto 53.490/2017 (Marco Rodoviário); Decreto 53.495/2017 (Programa CPPP/RS).<br>
+      <strong>Referencial técnico:</strong> Global Infrastructure Hub; Allen &amp; Overy. Ferramenta de Alocação de Riscos em PPPs — Edição 2019. Disponível em: <em>https://ppp-risk-allocation-tool.gihub.org</em>. Acesso em: 23 mar. 2026.<br>
+      <strong>Norma geral de alocação (Art. 47, Decreto 53.490/2017):</strong> O risco deve ser alocado à parte que (I) melhor puder controlar a ocorrência do evento; (II) conseguir absorver e gerenciar o risco a custo mais baixo; e (III) possuir condições de eliminar ou compensar os danos com maior eficiência e economicidade.
+    </p>
+  </div>`;
+
+  // Assinaturas
+  html += `<div class="rel-assinaturas">
+    <div class="rel-assinatura">
+      <div>${id.responsavel || "[Nome do Responsável]"}</div>
+      <div class="rel-assinatura-cargo">Responsável pela Avaliação</div>
+    </div>
+    <div class="rel-assinatura">
+      <div>[Nome do Coordenador / Auditor-Chefe]</div>
+      <div class="rel-assinatura-cargo">Coordenação · CAGE-SEFAZ/RS</div>
+    </div>
+  </div>
+
+  <div class="rel-footer">
+    Documento gerado em ${new Date().toLocaleString("pt-BR")} pela Ferramenta de Alocação de Riscos PPP/RS · Versão 1.0<br>
+    Estado do Rio Grande do Sul · Secretaria da Fazenda · Contadoria e Auditoria-Geral do Estado
+  </div>`;
+
+  document.getElementById("relatorio-output").innerHTML = html;
+}
+
+function gerarPDF() {
+  atualizarRelatorio();
+  const el = document.getElementById("relatorio-output");
+  const nomeBase = (estado.identificacao.nome || "matriz_riscos").replace(/[^a-z0-9]/gi, "_").toLowerCase();
+  const opt = {
+    margin: [12, 12, 14, 12],
+    filename: `${nomeBase}_${new Date().toISOString().slice(0,10)}.pdf`,
+    image: { type: "jpeg", quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+    pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+  };
+  showToast("Gerando PDF — pode levar alguns segundos...", "warning");
+  setTimeout(() => {
+    html2pdf().set(opt).from(el).save().then(() => {
+      showToast("PDF gerado com sucesso");
+    }).catch(err => {
+      console.error(err);
+      showToast("Erro ao gerar PDF", "error");
+    });
+  }, 300);
+}
+
+/* ==================== TABS NAV ==================== */
+
+document.querySelectorAll(".nav-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    tab.classList.add("active");
+    const target = "tab-" + tab.dataset.tab;
+    document.getElementById(target).classList.add("active");
+
+    if (tab.dataset.tab === "matriz") renderMatriz();
+    if (tab.dataset.tab === "dashboard") atualizarDashboard();
+    if (tab.dataset.tab === "relatorio") atualizarRelatorio();
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+
+
+function limparFormulario() {
+  if (confirm("Tem certeza que deseja limpar todos os campos? Esta ação não pode ser desfeita.")) {
+    // A chave correta é STORAGE_KEY ('matriz_riscos_ppp_rs_v1'),
+    // não 'matriz_riscos_data'. Antes desta correção, "Limpar Campos" não fazia nada.
+    try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+    location.reload();
+  }
+}
+
+/* ==================== INIT ==================== */
+
+document.addEventListener("DOMContentLoaded", () => {
+  inicializarEstado();
+  carregarRascunho();
+  renderMatriz();
+
+  // Auto-save em todos os campos de identificação
+  document.querySelectorAll("#tab-identificacao .field-input, #tab-identificacao .field-select, #tab-identificacao .field-textarea").forEach(el => {
+    el.addEventListener("input", salvarAutomatico);
+    el.addEventListener("change", salvarAutomatico);
+  });
+
+  // Set default date
+  if (!estado.identificacao.data && document.getElementById("proj-data")) {
+    document.getElementById("proj-data").value = new Date().toLocaleDateString("pt-BR");
+  }
+
+  showToast("Ferramenta carregada · pronto para uso");
+});
+
+/* ══════════════════════════════════════
+   Sincronização de identificação do projeto entre módulos (via shell)
+   Roda apenas quando carregado dentro do shell (?embed=1)
+══════════════════════════════════════ */
+(function() {
+  if (!document.documentElement.classList.contains('embed-mode')) return;
+  const MOD = 2;
+  // M2 — campos comuns sincronizados com o Hub (Início). Alinhamos os
+  // campos visuais; esta tabela mapeia cada chave canônica para o ID no DOM.
+  const FIELDS = {
+    nome:        'proj-nome',
+    orgao:       'proj-secretaria',
+    periodoRef:  'proj-periodo',
+    proa:        'proj-proa',
+    responsavel: 'proj-responsavel',
+    data:        'proj-data'
+  };
+  let suspendEmit = false;
+  let debounceTimer = null;
+
+  function getEl(logical) {
+    return document.getElementById(FIELDS[logical]);
+  }
+
+  function getDados() {
+    const out = {};
+    for (const k in FIELDS) {
+      const el = getEl(k);
+      if (el) out[k] = el.value || '';
+    }
+    return out;
+  }
+
+  function setDados(dados) {
+    if (!dados || typeof dados !== 'object') return;
+    suspendEmit = true;
+    for (const k in FIELDS) {
+      const el = getEl(k);
+      if (!el) continue;
+      const novoValor = dados[k] || '';
+      // Originalmente só sobrescrevíamos campos vazios — quebrava a
+      // sincronização do Hub a partir da 2ª keystroke ('S' chegava, depois
+      // 'Sp' era ignorado por já existir 'S'). Agora aceitamos qualquer
+      // atualização autoritativa do shell, contanto que o valor mude.
+      if (el.value !== novoValor) {
+        // Preserva foco/cursor: só atualiza o input se ele não estiver
+        // sendo editado pelo usuário neste módulo
+        if (document.activeElement === el) continue;
+        el.value = novoValor;
+      }
+    }
+    suspendEmit = false;
+  }
+
+  function emitProjeto() {
+    if (suspendEmit) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      try {
+        parent.postMessage({ type: 'gtsefaz_projeto', mod: MOD, dados: getDados() }, '*');
+      } catch(e) {}
+    }, 500);
+  }
+
+  function bindFields() {
+    for (const k in FIELDS) {
+      const el = getEl(k);
+      if (el && !el.dataset.gtsBound) {
+        el.addEventListener('input', emitProjeto);
+        el.dataset.gtsBound = '1';
+      }
+    }
+  }
+
+  window.addEventListener('message', (e) => {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'gtsefaz_projeto_set') {
+      setDados(e.data.dados);
+    } else if (e.data.type === 'gtsefaz_goto') {
+      const idx = parseInt(e.data.index, 10);
+      const tabs = document.querySelectorAll('.nav-tab');
+      if (!isNaN(idx) && tabs[idx]) tabs[idx].click();
+    } else if (e.data.type === 'gtsefaz_save') {
+      // Save imediato + emite gtsefaz_saved para o shell
+      try {
+        if (typeof salvarAutomatico === 'function') salvarAutomatico();
+        parent.postMessage({ type: 'gtsefaz_saved', mod: MOD }, '*');
+      } catch(err) {}
+    } else if (e.data.type === 'gtsefaz_clear') {
+      try { if (typeof limparFormulario === 'function') limparFormulario(); } catch(err) {}
+    }
+  });
+
+  function bindTabClicks() {
+    document.querySelectorAll('.nav-tab').forEach((t, i) => {
+      if (t.dataset.gtsTabBound) return;
+      t.dataset.gtsTabBound = '1';
+      t.addEventListener('click', () => {
+        try { parent.postMessage({ type: 'gtsefaz_subtab_changed', mod: MOD, index: i }, '*'); } catch(_) {}
+      });
+    });
+  }
+
+  // Torna os campos de identificação somente-leitura quando embarcado: a fonte
+  // única é a tela Início; aqui eles apenas refletem o que vem do shell.
+  function lockIdentFields() {
+    if (!document.getElementById('gts-id-lock-style')) {
+      const st = document.createElement('style');
+      st.id = 'gts-id-lock-style';
+      st.textContent = '.gts-id-locked{background:#F3F4F6 !important;color:#4B5563 !important;cursor:not-allowed}.gts-id-hint{font-size:11px;color:#6B7280;font-style:italic;margin-bottom:8px}';
+      document.head.appendChild(st);
+    }
+    let first = true;
+    for (const k in FIELDS) {
+      const el = getEl(k);
+      if (!el) continue;
+      el.readOnly = true;
+      el.classList.add('gts-id-locked');
+      el.title = 'Sincronizado da tela Início — edite por lá';
+      if (first && el.parentNode && !el.parentNode.querySelector('.gts-id-hint')) {
+        const hint = document.createElement('div');
+        hint.className = 'gts-id-hint';
+        hint.textContent = '🔒 Identificação sincronizada da tela Início. Para alterar, edite na aba Início.';
+        el.parentNode.insertBefore(hint, el.parentNode.firstChild);
+        first = false;
+      }
+    }
+  }
+
+  function init() {
+    bindFields();
+    bindTabClicks();
+    lockIdentFields();
+    try { parent.postMessage({ type: 'gtsefaz_projeto_request', mod: MOD }, '*'); } catch(e) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+</body>
+</html>

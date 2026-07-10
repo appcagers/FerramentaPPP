@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSC — Custo Público Anual | CAGE/SEFAZ-RS</title>
+
+<!-- ══ EMBED MODE — detecção precoce (antes do CSS carregar) ══ -->
+<script>
+  (function() {
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('embed-mode');
+    }
+  })();
+</script>
+<style id="embed-overrides">
+  /* Quando carregado dentro do shell (?embed=1), oculta cromos redundantes */
+  html.embed-mode .app-header { display: none !important; }
+  html.embed-mode body { padding-top: 0 !important; }
+  html.embed-mode .main-container { padding-top: 16px !important; padding-bottom: 24px !important; }
+</style>
+
+<link rel="stylesheet" href="comum.css">
+<style>
+
+  :root {
+    /* Paleta unificada CAGE/SEFAZ-RS */
+    --cage-bg:      #F5F5F5;
+    --cage-surface: #FFFFFF;
+    --cage-border:  #D9D9D9;
+    --cage-text:    #1A1A1A;
+    --cage-muted:   #6B7280;
+
+    --capex-color:  #0A4D44;
+    --capex-light:  #D1F0EB;
+    --opex-color:   #0F6B5E;
+    --opex-light:   #CCEDE8;
+    --gestao-color: #003366;
+    --gestao-light: #D6E4F0;
+    --receita-color:#15803D;
+    --receita-light:#DCFCE7;
+    --trans-color:  #B45309;
+    --trans-light:  #FEF3C7;
+
+    --red:    #8B1A1A;
+    --amber:  #B45309;
+    --green:  #15803D;
+
+    --shadow:    0 2px 8px rgba(10,77,68,0.10);
+    --shadow-lg: 0 4px 20px rgba(10,77,68,0.14);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Source Sans 3', system-ui, sans-serif;
+    font-size: 14px;
+    color: var(--cage-text);
+    background: var(--cage-bg);
+    line-height: 1.5;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    background: #EAEAEA;
+    color: var(--cage-text);
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(10,77,68,0.10);
+    border-bottom: 4px solid var(--cage-mid);
+  }
+  .app-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 12px 28px;
+  }
+  .header-logo {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--cage-border);
+    padding-right: 20px;
+  }
+  .header-logo .org { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--cage-blue); }
+  .header-logo .title { font-family: 'Roboto Slab', Georgia, serif; font-size: 17px; font-weight: 600; color: var(--cage-navy); line-height: 1.15; }
+  .header-subtitle { font-size: 11px; color: var(--cage-muted); margin-top: 2px; }
+  .header-meta { flex: 1; display: flex; gap: 8px; align-items: center; }
+  .header-badge {
+    background: var(--cage-light);
+    border: 1px solid var(--cage-sky);
+    color: var(--cage-navy);
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .header-actions { display: flex; gap: 8px; }
+  .btn svg { width: 13px; height: 13px; }
+  .btn-ghost { background: #fff; color: var(--cage-navy); border-color: var(--cage-border); }
+  .btn-ghost:hover { background: var(--cage-light); border-color: var(--cage-mid); }
+  .btn-primary { background: var(--cage-mid); color: #fff; border-color: var(--cage-mid); }
+  .btn-primary:hover { background: var(--cage-blue); }
+  .btn-danger { background: rgba(139,26,26,0.08); color: var(--red); border-color: rgba(139,26,26,0.25); }
+  .btn-danger:hover { background: rgba(139,26,26,0.15); }
+
+  /* ── MAIN ── */
+  .main-container { max-width: 1400px; margin: 0 auto; padding: 28px 24px 60px; }
+
+  /* ── IDENTIFICATION PANEL ── */
+  .panel { background: var(--cage-surface); border: 1px solid var(--cage-border); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 20px; overflow: hidden; }
+  .panel-header .ph-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cage-sky); flex-shrink: 0; }
+
+  .id-grid { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 16px; }
+  .field-group { display: flex; flex-direction: column; gap: 5px; }
+  .field-group label { font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--cage-muted); }
+  .field-group input, .field-group select, .field-group textarea {
+    border: 1px solid var(--cage-border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-family: 'Source Sans 3', system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--cage-text);
+    background: #F8FAFC;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+  .field-group input:focus, .field-group select:focus, .field-group textarea:focus {
+    border-color: var(--cage-sky);
+    box-shadow: 0 0 0 3px rgba(74,144,196,0.12);
+    background: #fff;
+  }
+
+  /* (Estilos .modal-grid/.modal-card removidos — bloco "Modalidade
+     de Prestação do Serviço" foi suprimido por ser redundante com a coluna
+     Modalidade da Tabela de Levantamento de Custos.) */
+
+  /* (Estilos .trans-grid/.trans-result removidos — bloco
+     "Custos de Transação" foi integrado como item C6 em CAT C · Gestão.
+     Variáveis --trans-color/--trans-light continuam em uso pelo .total-card.tc-licitada.) */
+
+  /* ── COST TABLE ── */
+  .category-block { margin-bottom: 8px; }
+  .category-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-radius: var(--radius) var(--radius) 0 0;
+    cursor: pointer;
+  }
+  .ch-left { display: flex; align-items: center; gap: 10px; }
+  .ch-code { font-family: 'Roboto Slab', Georgia, serif; font-size: 10px; font-weight: 800; letter-spacing: 2px; color: rgba(255,255,255,0.7); }
+  .ch-name { font-family: 'Roboto Slab', Georgia, serif; font-size: 13px; font-weight: 700; color: #fff; }
+  .ch-count { font-size: 11px; color: rgba(255,255,255,0.6); margin-left: 4px; }
+  .ch-subtotal { font-family: 'Roboto Slab', Georgia, serif; font-size: 14px; font-weight: 700; color: #fff; }
+  .ch-toggle { color: rgba(255,255,255,0.6); font-size: 12px; transition: transform 0.2s; }
+  .category-header.collapsed .ch-toggle { transform: rotate(-90deg); }
+
+  .cat-capex .category-header { background: var(--capex-color); }
+  .cat-opex .category-header { background: var(--opex-color); }
+  .cat-gestao .category-header { background: var(--gestao-color); }
+  .cat-receita .category-header { background: var(--receita-color); }
+
+  .category-table-wrap {
+    border: 1px solid var(--cage-border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    overflow-x: auto;
+    background: var(--cage-surface);
+  }
+  table.cost-table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+  table.cost-table thead tr { background: #F4F7FB; }
+  table.cost-table th {
+    padding: 8px 10px;
+    text-align: left;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--cage-muted);
+    border-bottom: 1px solid var(--cage-border);
+    white-space: nowrap;
+  }
+  table.cost-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #EEF2F7;
+    vertical-align: middle;
+  }
+  table.cost-table tr:last-child td { border-bottom: none; }
+  table.cost-table tr:hover td { background: #F8FAFB; }
+
+  .cost-table input[type=text], .cost-table input[type=number], .cost-table select, .cost-table textarea {
+    width: 100%;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-family: 'Source Sans 3', system-ui, sans-serif;
+    font-size: 12px;
+    background: transparent;
+    color: var(--cage-text);
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .cost-table input:hover, .cost-table select:hover, .cost-table textarea:hover { border-color: var(--cage-border); background: #F8FAFC; }
+  .cost-table input:focus, .cost-table select:focus, .cost-table textarea:focus { border-color: var(--cage-sky); background: #fff; box-shadow: 0 0 0 2px rgba(74,144,196,0.1); }
+  .cost-table input[type=number] { text-align: right; font-variant-numeric: tabular-nums; }
+  /* Feedback visual quando o usuário tenta entrar com valor negativo (clamp temporário) */
+  .cost-table input[aria-invalid="true"] { border-color: var(--rs-vermelho, #8B1A1A) !important; background: #FEF2F2 !important; }
+  .cost-table textarea { resize: none; min-height: 36px; }
+
+  .col-item { min-width: 160px; }
+  .col-modal { width: 140px; }
+  .col-fonte-used { width: 150px; }
+  .col-valor { width: 130px; }
+  /* (.col-conf removido — coluna Confiabilidade suprimida.) */
+  .col-obs { min-width: 140px; }
+  .col-acao { width: 44px; text-align: center; }
+
+  .line-value-display { font-family: 'Roboto Slab', Georgia, serif; font-size: 12px; font-weight: 700; color: var(--cage-navy); text-align: right; white-space: nowrap; }
+
+  .btn-del { background: none; border: none; cursor: pointer; color: #B0BEC5; padding: 4px; border-radius: 4px; transition: color 0.15s, background 0.15s; display: flex; align-items: center; justify-content: center; }
+  .btn-del:hover { color: var(--red); background: rgba(192,57,43,0.08); }
+  .btn-del svg { width: 14px; height: 14px; }
+
+  .category-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: #F8FAFC;
+    border: 1px solid var(--cage-border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .cat-capex .category-footer { border-left: 3px solid var(--capex-color); }
+  .cat-opex .category-footer { border-left: 3px solid var(--opex-color); }
+  .cat-gestao .category-footer { border-left: 3px solid var(--gestao-color); }
+  .cat-receita .category-footer { border-left: 3px solid var(--receita-color); }
+  .btn-add:hover { color: var(--cage-blue); border-color: var(--cage-blue); background: var(--cage-light); }
+  .cat-capex .btn-add:hover { color: var(--capex-color); border-color: var(--capex-color); background: var(--capex-light); }
+  .cat-receita .btn-add:hover { color: var(--receita-color); border-color: var(--receita-color); background: var(--receita-light); }
+
+  .footer-subtotal { font-family: 'Roboto Slab', Georgia, serif; font-size: 13px; font-weight: 700; }
+  .cat-capex .footer-subtotal { color: var(--capex-color); }
+  .cat-opex .footer-subtotal { color: var(--opex-color); }
+  .cat-gestao .footer-subtotal { color: var(--gestao-color); }
+  .cat-receita .footer-subtotal { color: var(--receita-color); }
+
+  .conf-alta { color: var(--green); font-weight: 600; }
+  .conf-media { color: var(--amber); font-weight: 600; }
+  .conf-baixa { color: var(--red); font-weight: 600; }
+
+  /* ── TOTALIZADORES ── */
+  .totals-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .total-card {
+    background: var(--cage-surface);
+    border: 1px solid var(--cage-border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .total-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+  .total-card.tc-main::before { background: var(--cage-navy); }
+  .total-card.tc-direta::before { background: #2C5F8A; }
+  .total-card.tc-indireta::before { background: #3A7ABD; }
+  .total-card.tc-licitada::before { background: #5A3E7A; }
+
+  .tc-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--cage-muted); margin-bottom: 6px; }
+  .tc-sublabel { font-size: 10px; color: var(--cage-muted); margin-top: 3px; }
+  .tc-value { font-family: 'Roboto Slab', Georgia, serif; font-size: 26px; font-weight: 800; line-height: 1; }
+  .total-card.tc-main .tc-value { color: var(--cage-navy); font-size: 32px; }
+  .total-card.tc-direta .tc-value { color: #2C5F8A; }
+  .total-card.tc-indireta .tc-value { color: #3A7ABD; }
+  .total-card.tc-licitada .tc-value { color: var(--trans-color); }
+  .tc-pct { font-size: 12px; font-weight: 500; color: var(--cage-muted); margin-top: 4px; }
+
+  /* ── CONFIABILIDADE ── */
+  .conf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .conf-card {
+    border: 1px solid var(--cage-border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .conf-card .cc-label { font-size: 11px; font-weight: 600; color: var(--cage-muted); letter-spacing: 0.5px; }
+  .conf-select-wrap { display: flex; align-items: center; gap: 8px; }
+  .conf-select-wrap select {
+    flex: 1;
+    border: 1px solid var(--cage-border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-family: 'Source Sans 3', system-ui, sans-serif;
+    font-size: 12px;
+    background: #F8FAFC;
+    color: var(--cage-text);
+    outline: none;
+  }
+  .conf-select-wrap select:focus { border-color: var(--cage-sky); }
+  .conf-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; flex-shrink: 0; }
+  .conf-just { width: 100%; border: 1px solid var(--cage-border); border-radius: 4px; padding: 6px 10px; font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 11px; background: #F8FAFC; color: var(--cage-text); outline: none; resize: none; min-height: 48px; }
+  .conf-global-row { grid-column: 1 / -1; background: var(--cage-navy); border-radius: var(--radius); padding: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .conf-global-row .cg-label { font-family: 'Roboto Slab', Georgia, serif; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.7); }
+  .conf-global-row .cg-value { font-family: 'Roboto Slab', Georgia, serif; font-size: 20px; font-weight: 800; color: #fff; }
+
+  /* ── PREMISSAS ── */
+  .premissa-table { width: 100%; border-collapse: collapse; }
+  .premissa-table th { padding: 8px 12px; text-align: left; font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--cage-muted); border-bottom: 1px solid var(--cage-border); background: #F4F7FB; }
+  .premissa-table td { padding: 6px 12px; border-bottom: 1px solid #EEF2F7; font-size: 12px; }
+  .premissa-table tr:last-child td { border-bottom: none; }
+  .premissa-table select, .premissa-table input, .premissa-table textarea {
+    width: 100%; border: 1px solid transparent; border-radius: 4px; padding: 4px 8px;
+    font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 12px; background: transparent;
+    color: var(--cage-text); outline: none; transition: border-color 0.15s;
+  }
+  .premissa-table select:hover, .premissa-table input:hover, .premissa-table textarea:hover { border-color: var(--cage-border); background: #F8FAFC; }
+  .premissa-table select:focus, .premissa-table input:focus, .premissa-table textarea:focus { border-color: var(--cage-sky); background: #fff; }
+  .premissa-table textarea { resize: none; min-height: 34px; }
+  .tipo-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+  .tipo-P { background: #D4EDE3; color: var(--green); }
+  .tipo-L { background: #FDE8D8; color: var(--amber); }
+  .tipo-E { background: #FFE8E6; color: var(--red); }
+
+  /* Alinhado à esquerda para combinar com os footers das categorias (CAPEX/OPEX/Gestão/Receita). */
+  .premissa-footer { padding: 10px 16px; border-top: 1px solid var(--cage-border); display: flex; justify-content: flex-start; }
+
+  /* ── FONTES ── */
+  .fontes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .fonte-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #F8FAFC; border: 1px solid var(--cage-border); border-radius: var(--radius); }
+  .fonte-icon { font-size: 18px; }
+  .fonte-name { font-weight: 600; font-size: 12px; color: var(--cage-navy); }
+  .fonte-url { font-size: 11px; color: var(--cage-sky); text-decoration: none; }
+  .fonte-url:hover { text-decoration: underline; }
+
+  /* ── NOTA RODAPÉ ── */
+  .note-bar {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: #FFF8E7; border: 1px solid #F0C060; border-radius: var(--radius);
+    padding: 12px 16px; margin-bottom: 20px; font-size: 11px; color: #7A5500;
+  }
+  .note-bar svg { width: 16px; height: 16px; flex-shrink: 0; color: #E67E22; margin-top: 1px; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { padding: 28px; text-align: center; color: var(--cage-muted); font-size: 12px; font-style: italic; }
+
+  /* ── STATUS BAR ── */
+  .status-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--cage-navy); color: rgba(255,255,255,0.55);
+    padding: 6px 28px; font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    display: flex; align-items: center; gap: 16px;
+    border-top: 1px solid rgba(255,255,255,0.08); z-index: 100;
+  }
+  .status-bar .sb-item { display: flex; align-items: center; gap: 5px; }
+  .status-bar .sb-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--cage-sky); }
+  .status-bar .sb-saved { color: #5DD8A0; }
+  .status-bar .sb-right { margin-left: auto; font-size: 10px; letter-spacing: 0.05em; color: rgba(255,255,255,0.25); }
+
+  /* ── PRINT ── */
+  @media print {
+    body { background: #fff; font-size: 11px; }
+    .app-header { position: static; }
+    .header-actions, .status-bar, .btn-add, .btn-del, .note-bar { display: none !important; }
+    .col-acao { display: none !important; }
+    .main-container { padding: 10px; max-width: 100%; }
+    .panel { box-shadow: none; break-inside: avoid; }
+    /* Garante que categorias colapsadas sejam expandidas no print */
+    .category-table-wrap { display: block !important; }
+    .category-header { cursor: default !important; }
+
+    input, select, textarea {
+      border: none !important; background: transparent !important;
+      box-shadow: none !important; padding: 2px 0 !important;
+      font-size: 11px !important;
+      pointer-events: none;
+    }
+    /* (Print styles de .modal-card removidos — bloco suprimido.) */
+
+    .totals-grid { grid-template-columns: 2fr 1fr 1fr 1fr; }
+    .tc-value { font-size: 18px !important; }
+    .total-card.tc-main .tc-value { font-size: 22px !important; }
+
+    .category-table-wrap { overflow: visible; }
+    table.cost-table { min-width: unset; }
+
+    .print-header { display: block !important; }
+    .app-header-inner { padding: 8px 14px; }
+
+    .conf-grid { grid-template-columns: repeat(3, 1fr); }
+    .fontes-grid { grid-template-columns: repeat(3, 1fr); }
+
+    .category-footer { page-break-inside: avoid; }
+    .category-block { break-inside: avoid; }
+  }
+  .print-header { display: none; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--cage-bg); }
+  ::-webkit-scrollbar-thumb { background: var(--cage-border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--cage-muted); }
+
+  /* ── SECTION DIVIDER ── */
+  .section-label {
+    font-family: 'Roboto Slab', Georgia, serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--cage-muted);
+    margin: 28px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--cage-border); }
+
+  .section-hint {
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    font-style: italic;
+    color: var(--cage-muted);
+  }
+</style>
+<!-- Padrão visual unificado (sobrescreve estilos divergentes) -->
+<link rel="stylesheet" href="padrao-visual.css">
+</head>
+<body>
+
+<!-- HEADER -->
+
+<main class="main-container">
+
+  <!-- NOTA -->
+  <div class="note-bar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span><strong>Instrumento de uso complementar:</strong> Este app constrói o PSC Bruto (linha de base de custo público). Os dados levantados alimentam o Modelo de Evidência Comparativa conforme art. 10, I, 'a', da Lei Federal nº 11.079/2004. Estimativa estática anual — sem cálculo de VPL.</span>
+  </div>
+
+  <!-- IDENTIFICAÇÃO -->
+  <div class="panel">
+    <div class="panel-header"><span class="ph-dot"></span>Identificação do Projeto</div>
+    <div class="panel-body">
+      <div class="id-grid">
+        <div class="field-group">
+          <label>Nome / Identificação do Projeto</label>
+          <input type="text" id="nomeProjeto" placeholder="Ex.: Gestão de Escolas Estaduais de Tempo Integral">
+        </div>
+        <div class="field-group">
+          <label>Órgão / Secretaria Responsável</label>
+          <input type="text" id="orgao" placeholder="Ex.: Secretaria da Educação — SEDUC/RS">
+        </div>
+        <div class="field-group">
+          <label>Exercício de Referência (Ano-base)</label>
+          <input type="text" id="periodoRef" placeholder="Ex.: 2024">
+        </div>
+        <div class="field-group">
+          <label>Período Abrangido pelo Levantamento</label>
+          <input type="text" id="periodoAbrang" placeholder="Ex.: jan/2023 a dez/2024 (média)">
+        </div>
+        <div class="field-group">
+          <label>Responsável pelo Preenchimento</label>
+          <input type="text" id="responsavel" placeholder="Nome, cargo e contato">
+        </div>
+        <div class="field-group">
+          <label>Data do Preenchimento</label>
+          <input type="text" id="dataPreench" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
+        </div>
+        <div class="field-group">
+          <label>Versão do Instrumento</label>
+          <input type="text" id="versao" value="v1.0">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bloco "Modalidade de Prestação do Serviço" removido: redundante com a coluna Modalidade
+       da Tabela de Levantamento de Custos, onde cada linha já é classificada como A/B/C. -->
+
+  <!-- Bloco "Custos de Transação" foi integrado como item C6 em CAT C · Gestão (sincronização com Excel canônico). -->
+
+  <!-- TABELAS DE CUSTO -->
+  <div class="section-label">Tabela de Levantamento de Custos<span class="section-hint">Fontes Sugeridas: Portal da Transparência, FPE, CAGE Gerencial.</span></div>
+
+  <!-- CAPEX -->
+  <div class="category-block cat-capex">
+    <div class="category-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wrap-capex" onclick="toggleCategory('capex')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCategory('capex');}">
+      <div class="ch-left">
+        <span class="ch-code">CAT A</span>
+        <span class="ch-name">CAPEX — Investimentos Anualizados</span>
+        <span class="ch-count" id="count-capex">(0 itens)</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span class="ch-subtotal" id="sub-capex">R$ 0,00</span>
+        <span class="ch-toggle">▼</span>
+      </div>
+    </div>
+    <div class="category-table-wrap" id="wrap-capex">
+      <table class="cost-table" id="table-capex">
+        <thead><tr>
+          <th class="col-item">Item de Custo</th>
+          <th class="col-modal">Modalidade</th>
+          <th class="col-fonte-used">Fonte Utilizada</th>
+          <th class="col-valor">Valor Anual (R$)</th>
+          <th class="col-obs">Observações</th>
+          <th class="col-acao"></th>
+        </tr></thead>
+        <tbody id="tbody-capex"></tbody>
+      </table>
+      <div class="empty-state" id="empty-capex" style="display:none">Nenhum item. Use "+ Adicionar" para incluir custos de capital.</div>
+    </div>
+    <div class="category-footer">
+      <button class="btn-add" onclick="addRow('capex')">+ Adicionar CAPEX</button>
+      <span class="footer-subtotal" id="foot-capex">Subtotal: R$ 0,00</span>
+    </div>
+  </div>
+
+  <!-- OPEX -->
+  <div class="category-block cat-opex" style="margin-top:8px">
+    <div class="category-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wrap-opex" onclick="toggleCategory('opex')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCategory('opex');}">
+      <div class="ch-left">
+        <span class="ch-code">CAT B</span>
+        <span class="ch-name">OPEX — Operação e Manutenção</span>
+        <span class="ch-count" id="count-opex">(0 itens)</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span class="ch-subtotal" id="sub-opex">R$ 0,00</span>
+        <span class="ch-toggle">▼</span>
+      </div>
+    </div>
+    <div class="category-table-wrap" id="wrap-opex">
+      <table class="cost-table" id="table-opex">
+        <thead><tr>
+          <th class="col-item">Item de Custo</th>
+          <th class="col-modal">Modalidade</th>
+          <th class="col-fonte-used">Fonte Utilizada</th>
+          <th class="col-valor">Valor Anual (R$)</th>
+          <th class="col-obs">Observações</th>
+          <th class="col-acao"></th>
+        </tr></thead>
+        <tbody id="tbody-opex"></tbody>
+      </table>
+      <div class="empty-state" id="empty-opex" style="display:none">Nenhum item.</div>
+    </div>
+    <div class="category-footer">
+      <button class="btn-add" onclick="addRow('opex')">+ Adicionar OPEX</button>
+      <span class="footer-subtotal" id="foot-opex">Subtotal: R$ 0,00</span>
+    </div>
+  </div>
+
+  <!-- GESTÃO -->
+  <div class="category-block cat-gestao" style="margin-top:8px">
+    <div class="category-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wrap-gestao" onclick="toggleCategory('gestao')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCategory('gestao');}">
+      <div class="ch-left">
+        <span class="ch-code">CAT C</span>
+        <span class="ch-name">Gestão e Fiscalização Contratual</span>
+        <span class="ch-count" id="count-gestao">(0 itens)</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span class="ch-subtotal" id="sub-gestao">R$ 0,00</span>
+        <span class="ch-toggle">▼</span>
+      </div>
+    </div>
+    <div class="category-table-wrap" id="wrap-gestao">
+      <table class="cost-table" id="table-gestao">
+        <thead><tr>
+          <th class="col-item">Item de Custo</th>
+          <th class="col-modal">Modalidade</th>
+          <th class="col-fonte-used">Fonte Utilizada</th>
+          <th class="col-valor">Valor Anual (R$)</th>
+          <th class="col-obs">Observações</th>
+          <th class="col-acao"></th>
+        </tr></thead>
+        <tbody id="tbody-gestao"></tbody>
+      </table>
+      <div class="empty-state" id="empty-gestao" style="display:none">Nenhum item.</div>
+    </div>
+    <div class="category-footer">
+      <button class="btn-add" onclick="addRow('gestao')">+ Adicionar Gestão</button>
+      <span class="footer-subtotal" id="foot-gestao">Subtotal: R$ 0,00</span>
+    </div>
+  </div>
+
+  <!-- RECEITAS -->
+  <div class="category-block cat-receita" style="margin-top:8px">
+    <div class="category-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wrap-receita" onclick="toggleCategory('receita')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCategory('receita');}">
+      <div class="ch-left">
+        <span class="ch-code">CAT D</span>
+        <span class="ch-name">Receitas — Deduções do Custo Público</span>
+        <span class="ch-count" id="count-receita">(0 itens)</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span class="ch-subtotal" id="sub-receita">R$ 0,00</span>
+        <span class="ch-toggle">▼</span>
+      </div>
+    </div>
+    <div class="category-table-wrap" id="wrap-receita">
+      <table class="cost-table" id="table-receita">
+        <thead><tr>
+          <th class="col-item">Item de Receita</th>
+          <th class="col-modal">Modalidade</th>
+          <th class="col-fonte-used">Fonte Utilizada</th>
+          <th class="col-valor">Valor Anual (R$)</th>
+          <th class="col-obs">Observações</th>
+          <th class="col-acao"></th>
+        </tr></thead>
+        <tbody id="tbody-receita"></tbody>
+      </table>
+      <div class="empty-state" id="empty-receita" style="display:none">Nenhum item.</div>
+    </div>
+    <div class="category-footer">
+      <button class="btn-add" onclick="addRow('receita')">+ Adicionar Receita</button>
+      <span class="footer-subtotal" id="foot-receita">Total Deduções: R$ 0,00</span>
+    </div>
+  </div>
+
+  <!-- TOTALIZADORES -->
+  <div class="section-label" style="margin-top:32px">Consolidação — Totalizadores</div>
+  <div class="totals-grid">
+    <div class="total-card tc-main">
+      <div class="tc-label">Custo Público Anual Estimado Total (PSC Bruto)</div>
+      <div class="tc-value" id="total-geral">R$ 0,00</div>
+      <div class="tc-sublabel">CAPEX + OPEX + Gestão − Receitas</div>
+    </div>
+    <div class="total-card tc-direta">
+      <div class="tc-label">Administração Direta</div>
+      <div class="tc-value" id="total-direta">R$ 0,00</div>
+      <div class="tc-pct" id="pct-direta">—</div>
+    </div>
+    <div class="total-card tc-indireta">
+      <div class="tc-label">Administração Indireta</div>
+      <div class="tc-value" id="total-indireta">R$ 0,00</div>
+      <div class="tc-pct" id="pct-indireta">—</div>
+    </div>
+    <div class="total-card tc-licitada">
+      <div class="tc-label">Contrato Licitado</div>
+      <div class="tc-value" id="total-licitada">R$ 0,00</div>
+      <div class="tc-pct" id="pct-licitada">—</div>
+    </div>
+  </div>
+
+  <!-- CONFIABILIDADE — bloco removido a pedido (2026-05) -->
+
+  <!-- PREMISSAS -->
+  <div class="panel">
+    <div class="panel-header"><span class="ph-dot"></span>Premissas e Limitações Existentes</div>
+    <div class="panel-body" style="padding:0">
+      <table class="premissa-table" id="premissa-table">
+        <thead><tr>
+          <th style="width:40px">Nº</th>
+          <th style="width:120px">Tipo</th>
+          <th>Descrição</th>
+          <th style="width:44px"></th>
+        </tr></thead>
+        <tbody id="tbody-premissa"></tbody>
+      </table>
+    </div>
+    <div class="premissa-footer">
+      <button class="btn-add" onclick="addPremissa()">+ Adicionar Premissa / Limitação</button>
+    </div>
+  </div>
+
+  <!-- FONTES DE REFERÊNCIA — bloco removido a pedido (2026-05) -->
+
+</main>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <span class="sb-item"><span class="sb-dot"></span> CAGE/SEFAZ-RS · PSC Módulo 1</span>
+  <span class="sb-item">Lei 11.079/2004 · Art. 10, I, 'a'</span>
+  <span class="sb-item sb-saved" id="sb-status">● Rascunho não salvo</span>
+  <span class="sb-right">Versão 1.0 · Estimativa estática anual · Sem VPL</span>
+</div>
+
+<script>
+// ── CONSTANTS ──
+const MODAL_OPTIONS = `
+  <option value="Administração Direta">Administração Direta</option>
+  <option value="Administração Indireta">Administração Indireta</option>
+  <option value="Contrato Licitado">Contrato Licitado</option>
+`;
+const CONF_OPTIONS = `
+  <option value="">—</option>
+  <option value="Alta">Alta</option>
+  <option value="Média">Média</option>
+  <option value="Baixa">Baixa</option>
+  <option value="Estimativa">Estimativa</option>
+`;
+
+let rowCounter = 0;
+
+// ── ROW CREATION ──
+function makeRow(cat, data = {}) {
+  rowCounter++;
+  const id = `row-${rowCounter}`;
+  const tr = document.createElement('tr');
+  tr.id = id;
+  tr.dataset.cat = cat;
+
+  const item    = data.item || '';
+  const modal   = data.modal || 'Administração Direta';
+  const fonteUsed = data.fonteUsed || '';
+  const valor   = data.valor !== undefined ? data.valor : '';
+  // (Campo data.conf é ignorado — coluna Confiabilidade removida.
+  //  Rascunhos antigos com 'conf' continuam carregando, apenas sem efeito.)
+  const obs     = data.obs || '';
+
+  tr.innerHTML = `
+    <td class="col-item"><input type="text" placeholder="Descreva o item de custo…" value="${escHtml(item)}" oninput="recalc()"></td>
+    <td class="col-modal">
+      <select onchange="recalc()">
+        ${buildModalOptions(modal)}
+      </select>
+    </td>
+    <td class="col-fonte-used"><input type="text" placeholder="Informe a fonte" value="${escHtml(fonteUsed)}" oninput="recalc()"></td>
+    <td class="col-valor"><input type="number" min="0" step="0.01" placeholder="0,00" value="${valor !== '' ? valor : ''}" oninput="clampNonNeg(this); recalc()" aria-label="Valor estimado (R$)"></td>
+    <td class="col-obs"><textarea placeholder="Registre premissas, rateios, referências…" oninput="recalc()">${escHtml(obs)}</textarea></td>
+    <td class="col-acao"><button class="btn-del" onclick="delRow('${id}')" title="Excluir linha" aria-label="Excluir linha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button></td>
+  `;
+
+  return tr;
+}
+
+function buildModalOptions(selected) {
+  return ['Administração Direta','Administração Indireta','Contrato Licitado'].map(v =>
+    `<option value="${v}"${v === selected ? ' selected' : ''}>${v}</option>`
+  ).join('');
+}
+
+// (Funções buildConfOptions / updateConfColor removidas — coluna
+// Confiabilidade foi suprimida da Tabela de Levantamento de Custos.)
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function addRow(cat, data = {}) {
+  const tbody = document.getElementById(`tbody-${cat}`);
+  const tr = makeRow(cat, data);
+  tbody.appendChild(tr);
+  recalc();
+  updateEmpty(cat);
+}
+
+function delRow(id) {
+  const tr = document.getElementById(id);
+  if (!tr) return;
+  const cat = tr.dataset.cat;
+  tr.remove();
+  recalc();
+  updateEmpty(cat);
+}
+
+function updateEmpty(cat) {
+  const tbody = document.getElementById(`tbody-${cat}`);
+  const empty = document.getElementById(`empty-${cat}`);
+  if (!empty) return;
+  empty.style.display = tbody.children.length === 0 ? 'block' : 'none';
+}
+
+// ── CALCULATION ──
+let m1ToastTimer = null;
+function m1Toast(msg) {
+  let t = document.getElementById('m1-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'm1-toast';
+    t.setAttribute('role', 'alert');
+    t.style.cssText = 'position:fixed;bottom:48px;left:50%;transform:translateX(-50%);background:#B91C1C;color:#fff;padding:10px 18px;border-radius:6px;font-size:13px;max-width:480px;text-align:center;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.25)';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(m1ToastTimer);
+  m1ToastTimer = setTimeout(() => { t.style.display = 'none'; }, 4500);
+}
+
+function clampNonNeg(input) {
+  // Custos não fazem sentido negativos. Coage para 0 e avisa de forma
+  // explícita (toast), para o ajuste não passar despercebido.
+  const v = parseFloat(input.value);
+  if (!isNaN(v) && v < 0) {
+    input.value = '0';
+    input.setAttribute('aria-invalid', 'true');
+    setTimeout(() => input.removeAttribute('aria-invalid'), 4000);
+    m1Toast('Valores negativos não são permitidos — o campo foi ajustado para 0. Receitas devem ser informadas como positivas (a dedução é automática).');
+  }
+}
+
+function getRowValue(tr) {
+  const valInput = tr.querySelector('input[type=number]');
+  const v = parseFloat(valInput?.value || 0) || 0;
+  return Math.max(0, v);   // defesa em profundidade — getRowValue nunca retorna negativo
+}
+
+function getRowModal(tr) {
+  const sel = tr.querySelector('select');
+  return sel?.value || '';
+}
+
+function calcCat(cat) {
+  const tbody = document.getElementById(`tbody-${cat}`);
+  let total = 0;
+  Array.from(tbody?.children || []).forEach(tr => { total += getRowValue(tr); });
+  return total;
+}
+
+// (Função calcByModal removida — era dead code, substituída pela lógica
+// inline em recalc().)
+
+
+function recalc() {
+  const cats = ['capex','opex','gestao','receita'];
+  const subs = {};
+
+  cats.forEach(cat => {
+    const tbody = document.getElementById(`tbody-${cat}`);
+    let sub = 0;
+    let count = 0;
+    Array.from(tbody?.children || []).forEach(tr => {
+      sub += getRowValue(tr);
+      count++;
+    });
+    subs[cat] = sub;
+    document.getElementById(`sub-${cat}`).textContent = fmt(sub);
+    const countEl = document.getElementById(`count-${cat}`);
+    if (countEl) countEl.textContent = `(${count} ${count === 1 ? 'item' : 'itens'})`;
+  });
+
+  const totalBruto = subs.capex + subs.opex + subs.gestao - subs.receita;
+  document.getElementById('total-geral').textContent = fmt(totalBruto);
+
+  // % do PSC bruto por categoria (alinha com aba 2.2 Consolidação do Excel)
+  const pctCat = (v, label) => totalBruto > 0
+    ? `${label}: ${fmt(v)} · ${((v/totalBruto)*100).toFixed(1)}% do PSC`
+    : `${label}: ${fmt(v)}`;
+  document.getElementById('foot-capex').textContent   = pctCat(subs.capex,   'Subtotal');
+  document.getElementById('foot-opex').textContent    = pctCat(subs.opex,    'Subtotal');
+  document.getElementById('foot-gestao').textContent  = pctCat(subs.gestao,  'Subtotal');
+  document.getElementById('foot-receita').textContent = totalBruto > 0
+    ? `Total Deduções: ${fmt(subs.receita)} · ${((subs.receita/totalBruto)*100).toFixed(1)}% do PSC`
+    : `Total Deduções: ${fmt(subs.receita)}`;
+
+  // by modal
+  const modals = { 'Administração Direta': 0, 'Administração Indireta': 0, 'Contrato Licitado': 0 };
+  ['capex','opex','gestao'].forEach(cat => {
+    const tbody = document.getElementById(`tbody-${cat}`);
+    Array.from(tbody?.children || []).forEach(tr => {
+      const m = getRowModal(tr);
+      if (modals[m] !== undefined) modals[m] += getRowValue(tr);
+    });
+  });
+  // Receitas (CAT D) deduzem o custo da modalidade correspondente,
+  // mantendo os cards por modalidade coerentes com o PSC líquido.
+  Array.from(document.getElementById('tbody-receita')?.children || []).forEach(tr => {
+    const m = getRowModal(tr);
+    if (modals[m] !== undefined) modals[m] -= getRowValue(tr);
+  });
+
+  const tDir   = modals['Administração Direta'];
+  const tInd   = modals['Administração Indireta'];
+  const tLic   = modals['Contrato Licitado'];
+  const tModal = tDir + tInd + tLic;
+
+  document.getElementById('total-direta').textContent   = fmt(tDir);
+  document.getElementById('total-indireta').textContent = fmt(tInd);
+  document.getElementById('total-licitada').textContent = fmt(tLic);
+
+  const pct = v => tModal > 0 ? `${((v/tModal)*100).toFixed(1)}% do total` : '—';
+  document.getElementById('pct-direta').textContent   = pct(tDir);
+  document.getElementById('pct-indireta').textContent = pct(tInd);
+  document.getElementById('pct-licitada').textContent = pct(tLic);
+
+  updateConfGlobal();
+}
+
+function fmt(v) {
+  if (isNaN(v)) v = 0;
+  return 'R$ ' + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ── TOGGLE CATEGORY ──
+function toggleCategory(cat) {
+  const wrap = document.getElementById(`wrap-${cat}`);
+  const footer = wrap?.nextElementSibling;
+  const header = wrap?.previousElementSibling;
+  const isHidden = wrap?.style.display === 'none';
+  if (wrap) wrap.style.display = isHidden ? '' : 'none';
+  if (footer) footer.style.display = isHidden ? '' : 'none';
+  if (header) {
+    header.classList.toggle('collapsed', !isHidden);
+    // Acessibilidade — sincroniza aria-expanded
+    header.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+  }
+}
+
+// (Função toggleModalCard removida — bloco "Modalidade de Prestação do
+// Serviço" foi suprimido por ser redundante com a coluna Modalidade da Tabela de
+// Levantamento de Custos.)
+
+// ── CONFIABILIDADE ──
+function updateConfBadge(dim) {
+  const sel = document.getElementById(`conf-${dim}`);
+  const badge = document.getElementById(`badge-${dim}`);
+  const v = sel?.value;
+  if (!badge) return;
+  if (v === 'Alto')  { badge.textContent = '✓'; badge.style.background = '#D4EDE3'; badge.style.color = 'var(--green)'; }
+  else if (v === 'Médio') { badge.textContent = '~'; badge.style.background = '#FDE8D8'; badge.style.color = 'var(--amber)'; }
+  else if (v === 'Baixo') { badge.textContent = '!'; badge.style.background = '#FFE8E6'; badge.style.color = 'var(--red)'; }
+  else { badge.textContent = '—'; badge.style.background = '#EEF2F7'; badge.style.color = 'var(--cage-muted)'; }
+  updateConfGlobal();
+}
+
+function updateConfGlobal() {
+  const dims = ['pessoal','contratos','capital','periodo','rateio','receitas'];
+  const vals = dims.map(d => document.getElementById(`conf-${d}`)?.value).filter(Boolean);
+  let global = 'Não avaliado';
+  if (vals.length > 0) {
+    if (vals.every(v => v === 'Alto')) global = 'Alto';
+    else if (vals.some(v => v === 'Baixo')) global = 'Baixo';
+    else global = 'Médio';
+  }
+  const el = document.getElementById('conf-global-value');
+  if (el) {
+    el.textContent = global;
+    el.style.color = global === 'Alto' ? '#70D070' : global === 'Baixo' ? '#E87060' : global === 'Médio' ? '#F0C060' : 'rgba(255,255,255,0.7)';
+  }
+}
+
+// ── PREMISSAS ──
+let premissaCounter = 0;
+function addPremissa(data = {}) {
+  premissaCounter++;
+  const id = `pre-${premissaCounter}`;
+  const tbody = document.getElementById('tbody-premissa');
+  const tr = document.createElement('tr');
+  tr.id = id;
+  const tipo = data.tipo || 'Limitação';
+  const desc = data.desc || '';
+  tr.innerHTML = `
+    <td style="text-align:center;color:var(--cage-muted);font-size:11px">${tbody.children.length + 1}</td>
+    <td>
+      <select onchange="updateTipoBadge(this)">
+        <option${tipo==='Premissa'?' selected':''}>Premissa</option>
+        <option${tipo==='Limitação'?' selected':''}>Limitação</option>
+        <option${tipo==='Estimativa'?' selected':''}>Estimativa</option>
+      </select>
+    </td>
+    <td><textarea placeholder="Descreva a premissa, limitação ou estimativa utilizada…">${escHtml(desc)}</textarea></td>
+    <td><button class="btn-del" onclick="delPremissa('${id}')" title="Excluir" aria-label="Excluir premissa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button></td>
+  `;
+  tbody.appendChild(tr);
+}
+function delPremissa(id) {
+  document.getElementById(id)?.remove();
+  // renumber
+  const rows = document.querySelectorAll('#tbody-premissa tr');
+  rows.forEach((tr, i) => { const td = tr.querySelector('td:first-child'); if (td) td.textContent = i + 1; });
+}
+
+// ── SAVE / LOAD ──
+function collectData() {
+  const cats = ['capex','opex','gestao','receita'];
+  const rows = {};
+  cats.forEach(cat => {
+    rows[cat] = Array.from(document.getElementById(`tbody-${cat}`)?.children || []).map(tr => {
+      const inputs = tr.querySelectorAll('input, select, textarea');
+      return {
+        item:      inputs[0]?.value || '',
+        modal:     inputs[1]?.value || '',
+        fonteUsed: inputs[2]?.value || '',
+        valor:     inputs[3]?.value || '',
+        obs:       inputs[4]?.value || ''
+      };
+    });
+  });
+
+  const premissas = Array.from(document.getElementById('tbody-premissa')?.children || []).map(tr => {
+    const sel = tr.querySelector('select');
+    const ta  = tr.querySelector('textarea');
+    return { tipo: sel?.value || '', desc: ta?.value || '' };
+  });
+
+  // (Bloco 'confiabilidade' foi removido da UI — confs é mantido vazio para
+  // compatibilidade com rascunhos antigos do schema anterior. Limpo.)
+  const confs = {};
+
+  return {
+    header: {
+      nomeProjeto: document.getElementById('nomeProjeto')?.value,
+      orgao: document.getElementById('orgao')?.value,
+      periodoRef: document.getElementById('periodoRef')?.value,
+      periodoAbrang: document.getElementById('periodoAbrang')?.value,
+      responsavel: document.getElementById('responsavel')?.value,
+      dataPreench: document.getElementById('dataPreench')?.value,
+      versao: document.getElementById('versao')?.value,
+    },
+    // (Bloco 'modalidades' removido — agora a modalidade é definida
+    // por linha na Tabela de Levantamento de Custos, sem necessidade do toggle global.)
+    rows, premissas, confs
+  };
+}
+
+let m1IsHydrating = false;
+let m1SaveTimer = null;
+
+function salvarRascunho(silent) {
+  if (m1IsHydrating) return;
+  try {
+    const data = collectData();
+    localStorage.setItem('psc_cage_rs_v2', JSON.stringify(data));
+    document.getElementById('sb-status').textContent = '● Rascunho salvo — ' + new Date().toLocaleTimeString('pt-BR');
+    try { parent.postMessage({ type: 'gtsefaz_saved', mod: 1 }, '*'); } catch(e) {}
+  } catch(e) {
+    document.getElementById('sb-status').textContent = '● Erro ao salvar (localStorage cheio?)';
+    if (!silent) alert('Atenção: não foi possível salvar no localStorage deste navegador. Copie os dados manualmente ou use o Export PDF.');
+  }
+}
+
+// Auto-save com debounce — disparado por listeners globais (input, change)
+function m1ScheduleSave() {
+  if (m1IsHydrating) return;
+  clearTimeout(m1SaveTimer);
+  m1SaveTimer = setTimeout(() => salvarRascunho(true), 600);
+}
+document.addEventListener('input',  m1ScheduleSave);
+document.addEventListener('change', m1ScheduleSave);
+
+// Converte data ISO legada (YYYY-MM-DD) para o padrão brasileiro DD/MM/AAAA.
+function toDataBR(v) {
+  if (!v) return v || '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v).trim());
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : v;
+}
+
+function carregarRascunho() {
+  m1IsHydrating = true;
+  try {
+    // Limpa estados antes de hidratar — evita duplicação de premissas/linhas se carregarRascunho for chamado em sequência
+    ['capex','opex','gestao','receita'].forEach(cat => {
+      const tb = document.getElementById(`tbody-${cat}`);
+      if (tb) tb.innerHTML = '';
+    });
+    const tbp = document.getElementById('tbody-premissa');
+    if (tbp) tbp.innerHTML = '';
+    const raw = localStorage.getItem('psc_cage_rs_v2');
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    // header
+    if (data.header) {
+      Object.entries(data.header).forEach(([k,v]) => { const el = document.getElementById(k); if (el) el.value = (k === 'dataPreench') ? toDataBR(v) : (v || ''); });
+    }
+    // (Blocos 'modalidades' e 'transacao' do schema antigo são ignorados.
+    //  - 'modalidades' foi removido — modalidade agora vai por linha na tabela de custos.
+    //  - 'transacao' foi integrado como item C6 em CAT C · Gestão.)
+    // rows
+    if (data.rows) {
+      ['capex','opex','gestao','receita'].forEach(cat => {
+        (data.rows[cat] || []).forEach(r => addRow(cat, r));
+      });
+    }
+    // premissas
+    if (data.premissas) { data.premissas.forEach(p => addPremissa(p)); }
+    // confs
+    if (data.confs) {
+      Object.entries(data.confs).forEach(([d, obj]) => {
+        const sel = document.getElementById(`conf-${d}`); if (sel) { sel.value = obj.val; updateConfBadge(d); }
+        const just = document.getElementById(`just-${d}`); if (just) just.value = obj.just;
+      });
+    }
+    recalc();
+    document.getElementById('sb-status').textContent = '● Rascunho carregado';
+    m1IsHydrating = false;
+    return true;
+  } catch(e) { m1IsHydrating = false; return false; }
+}
+
+// ── CLEAR ──
+function limparDados() {
+  if (!confirm('Deseja limpar todos os dados e recarregar os exemplos? Esta ação não pode ser desfeita.')) return;
+  try { localStorage.removeItem('psc_cage_rs_v2'); localStorage.removeItem('psc_cage_rs_v1'); } catch(e) {}
+  ['capex','opex','gestao','receita'].forEach(cat => {
+    const tbody = document.getElementById(`tbody-${cat}`);
+    if (tbody) tbody.innerHTML = '';
+    updateEmpty(cat);
+  });
+  document.getElementById('tbody-premissa').innerHTML = '';
+  document.getElementById('nomeProjeto').value = '';
+  document.getElementById('orgao').value = '';
+  document.getElementById('periodoRef').value = '';
+  const pa = document.getElementById('periodoAbrang'); if (pa) pa.value = '';
+  document.getElementById('responsavel').value = '';
+  document.getElementById('dataPreench').value = '';
+  document.getElementById('versao').value = 'v1.0';
+  ['pessoal','contratos','capital','periodo','rateio','receitas'].forEach(d => {
+    const sel = document.getElementById(`conf-${d}`); if (sel) sel.value = '';
+    const just = document.getElementById(`just-${d}`); if (just) just.value = '';
+    updateConfBadge(d);
+  });
+  carregarExemplos();
+  document.getElementById('sb-status').textContent = '● Rascunho não salvo';
+}
+
+// ── TEMPLATE DATA ──
+function carregarExemplos() {
+  // Itens-tipo alinhados com a aba 'Md 2 - 2.1 Levantamento' do Excel canônico.
+  // CAPEX (5 itens)
+  addRow('capex', { item: 'Obras e instalações — adequação de infraestrutura', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Custo anualizado: valor total ÷ vida útil estimada. Conforme NBC TSP/MCASP.' });
+  addRow('capex', { item: 'Equipamentos e material permanente', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Taxa de depreciação conforme NBC TSP 34 / MCASP. Dados de patrimônio do órgão.' });
+  addRow('capex', { item: 'Sistemas de TI e licenças de software específicos do serviço', modal: 'Administração Indireta', fonteUsed: '', valor: 0, obs: 'Ex.: Incluir gastos com ativos de TI gerados internamente. Contratos de licença e manutenção. Verificar no CAGE Gerencial / IEF.' });
+  addRow('capex', { item: 'Veículos (frota alocada)', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Vida útil de veículos: 5 anos (MCASP). Solicitar ao setor de patrimônio.' });
+  addRow('capex', { item: 'Custos tributários', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Considerar possíveis impactos tributários sobre o CAPEX (imposto de importação, CIDE, imposto seletivo etc.). Avaliar imunidade tributária aplicável (ex.: hospital 100% SUS).' });
+
+  // OPEX (13 itens)
+  addRow('opex', { item: 'Remuneração bruta de servidores (custo total do empregador)', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Painel de Informações de Pessoal / pi.sefaz.rs.gov.br. Se aplicável rateio, informar critério (ex.: 40% dos servidores da unidade alocados ao objeto).' });
+  addRow('opex', { item: 'Contribuição patronal ao RPPS / RGPS / IPE Prev / RS-Prev', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Inclui Contribuição Patronal, FGTS, Sistema S, SAT/RAT, previdência complementar patrocinada. Se já consolidado na linha de remuneração, manter zero.' });
+  addRow('opex', { item: 'Diárias e passagens', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Portal Transparência/RS → Natureza: Diárias. Aplicar mesmo fator de rateio do pessoal.' });
+  addRow('opex', { item: 'Capacitação e treinamento', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Separar contratos de capacitação do total de Outros Serviços de Terceiros PJ. Aplicar critério de rateio se necessário.' });
+  addRow('opex', { item: 'Contratos terceirizados de limpeza e conservação', modal: 'Contrato Licitado', fonteUsed: '', valor: 0, obs: 'Ex.: Somar valores anualizados dos contratos vigentes. CAGE Gerencial → CUSTOS-RS (TERC).' });
+  addRow('opex', { item: 'Contratos de manutenção de equipamentos e instalações', modal: 'Contrato Licitado', fonteUsed: '', valor: 0, obs: 'Ex.: Incluir manutenção predial, equipamentos, TI e veículos. Atenção para não duplicar com Capex.' });
+  addRow('opex', { item: 'Energia elétrica e água/esgoto (rateio pelo uso)', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Estimativa com base em m² ocupados ou nº de pontos de consumo. IEF não permite rateio percentual por CC.' });
+  addRow('opex', { item: 'Contratos de locação de imóveis', modal: 'Contrato Licitado', fonteUsed: '', valor: 0, obs: 'Ex.: Incluir apenas imóveis utilizados no objeto da PPP. Informar critério de rateio se aplicável.' });
+  addRow('opex', { item: 'Rateio de despesas operacionais da entidade vinculada', modal: 'Administração Indireta', fonteUsed: '', valor: 0, obs: 'Ex.: Fonte: Demonstrações Financeiras da entidade (DRE/Notas Explicativas). Aplicar % de atividade.' });
+  addRow('opex', { item: 'Transferências do Estado para a entidade vinculada (repasses)', modal: 'Administração Indireta', fonteUsed: '', valor: 0, obs: 'Ex.: Portal Transparência/RS → Convênios e Parcerias. Verificar se o repasse é exclusivo ao serviço ou global (rateio).' });
+  addRow('opex', { item: 'Fornecimento de bens / insumos recorrentes (almoxarifado)', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: CAGE Gerencial → CUSTOS-RS (SAM — materiais de consumo). Saída do almoxarifado por CC.' });
+  addRow('opex', { item: 'Outros custos de pessoal (EPIs, uniformes, vale-alimentação)', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Incluir somente o valor custeado pelo órgão, deduzindo a contrapartida descontada em folha.' });
+  addRow('opex', { item: 'Custos tributários', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Considerar possíveis impactos tributários sobre o OPEX (imposto de importação, CIDE, imposto seletivo etc.). Avaliar imunidade tributária aplicável (ex.: hospital 100% SUS).' });
+
+  // GESTÃO E FISCALIZAÇÃO CONTRATUAL (7 itens)
+  addRow('gestao', { item: 'Pessoal interno alocado à fiscalização contratual (rateio)', modal: 'Administração Indireta', fonteUsed: '', valor: 0, obs: 'Ex.: Estimar nº de servidores equivalentes × custo médio. Registrar metodologia de rateio.' });
+  addRow('gestao', { item: 'Fiscalização técnica terceirizada (assessoria/consultoria)', modal: 'Contrato Licitado', fonteUsed: '', valor: 0, obs: 'Ex.: Contratos de empresa de fiscalização ou consultoria para gestão do contrato principal.' });
+  addRow('gestao', { item: 'Custos jurídicos (rateio)', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Estimativa de horas da área jurídica alocadas à gestão dos contratos do serviço.' });
+  addRow('gestao', { item: 'Custo de sobrecarga do quadro funcional na gestão operacional do serviço', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Equipe dedicada à gestão e ao acompanhamento operacional do serviço — além da fiscalização formal (C1). Inclui materiais, sistemas e ferramentas. Ex.: nº servidores × % dedicação × custo/hora × horas anuais.' });
+  addRow('gestao', { item: 'Custos de judicialização e contencioso administrativo do serviço', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Sentenças condenatórias pagas/provisionadas, precatórios, perícias, honorários sucumbenciais, atuação da PGE/Procuradoria (rateio).' });
+  addRow('gestao', { item: 'Custos com processo licitatório', modal: 'Contrato Licitado', fonteUsed: '', valor: 0, obs: 'Ex.: Substitui o antigo bloco "Custos de Transação". Estimar nº de contratos a licitar × custo médio por processo. Se aplicável rateio, informar critério.' });
+  addRow('gestao', { item: 'Reajustes / reequilíbrios e aditivos aplicados no período', modal: 'Contrato Licitado', fonteUsed: '', valor: 0, obs: 'Ex.: Informar índice de reajuste aplicado e data. Não incluir se o valor contratual já refletir o reajuste (evita duplicidade).' });
+
+  // RECEITAS (2 itens)
+  addRow('receita', { item: 'Receitas tarifárias / arrecadação direta do serviço', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Receitas que reduzem o custo líquido público. Informar fonte e periodicidade.' });
+  addRow('receita', { item: 'Outras receitas geradas pelo serviço (aluguéis, cessões)', modal: 'Administração Direta', fonteUsed: '', valor: 0, obs: 'Ex.: Receitas acessórias geradas pela operação do serviço.' });
+
+  // PREMISSAS
+  addPremissa({ tipo: 'Limitação', desc: 'Ex.: Painel APE (CUSTOS-RS) não disponível no CAGE Gerencial (situação em mar/2025). Dados de depreciação e patrimônio foram obtidos junto ao setor de patrimônio do órgão ou estimados.' });
+  addPremissa({ tipo: 'Limitação', desc: 'Ex.: IEF (Integração Estado Fornecedor) não permite rateio percentual por centro de custo. Custos de energia/água foram alocados por estimativa de uso proporcional (m² ou pontos de consumo).' });
+  addPremissa({ tipo: 'Premissa', desc: 'Ex.: Fator de rateio de pessoal: [informar percentual e metodologia — ex.: 40% baseado em declaração do gestor responsável].' });
+  addPremissa({ tipo: 'Premissa', desc: 'Ex.: Período de referência: [informar exercício(s) utilizado(s) e se houve correção pelo IPCA].' });
+  addPremissa({ tipo: 'Estimativa', desc: 'Ex.: Itens com grau Baixo ou Estimativa: [listar dados não disponíveis nos sistemas públicos].' });
+
+  recalc();
+  ['capex','opex','gestao','receita'].forEach(updateEmpty);
+}
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded', () => {
+  const loaded = carregarRascunho();
+  if (!loaded) carregarExemplos();
+
+  // auto-date
+  const dataEl = document.getElementById('dataPreench');
+  if (dataEl && !dataEl.value) {
+    const now = new Date();
+    dataEl.value = now.toLocaleDateString('pt-BR');
+  }
+});
+
+// auto-save on beforeunload hint
+window.addEventListener('beforeunload', () => {
+  try { salvarRascunho(); } catch(e) {}
+});
+
+/* ══════════════════════════════════════
+   Sincronização de identificação do projeto entre módulos (via shell)
+   Roda apenas quando carregado dentro do shell (?embed=1)
+══════════════════════════════════════ */
+(function() {
+  if (!document.documentElement.classList.contains('embed-mode')) return;
+  const MOD = 1;
+  // Mapa de campos lógicos → IDs no DOM deste módulo
+  const FIELDS = {
+    nome:        'nomeProjeto',
+    orgao:       'orgao',
+    periodoRef:  'periodoRef',
+    responsavel: 'responsavel',
+    data:        'dataPreench'
+  };
+  let suspendEmit = false;
+  let debounceTimer = null;
+
+  function getEl(logical) {
+    return document.getElementById(FIELDS[logical]);
+  }
+
+  function getDados() {
+    const out = {};
+    for (const k in FIELDS) {
+      const el = getEl(k);
+      if (el) out[k] = el.value || '';
+    }
+    return out;
+  }
+
+  function setDados(dados) {
+    if (!dados || typeof dados !== 'object') return;
+    suspendEmit = true;
+    for (const k in FIELDS) {
+      const el = getEl(k);
+      if (!el) continue;
+      const novoValor = (k === 'data') ? toDataBR(dados[k]) : (dados[k] || '');
+      // Originalmente, só sobrescrevíamos campos vazios — quebrava a
+      // sincronização a partir da 2ª keystroke vinda do Hub ('S' chegava,
+      // 'Sp' era ignorado por já existir 'S'). Agora aceitamos atualização
+      // autoritativa do shell sempre que o valor muda, exceto quando o
+      // input está sob foco do usuário (preserva edição local em curso).
+      if (el.value !== novoValor && document.activeElement !== el) {
+        el.value = novoValor;
+      }
+    }
+    suspendEmit = false;
+  }
+
+  function emitProjeto() {
+    if (suspendEmit) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      try {
+        parent.postMessage({ type: 'gtsefaz_projeto', mod: MOD, dados: getDados() }, '*');
+      } catch(e) {}
+    }, 500);
+  }
+
+  function bindFields() {
+    for (const k in FIELDS) {
+      const el = getEl(k);
+      if (el && !el.dataset.gtsBound) {
+        el.addEventListener('input', emitProjeto);
+        el.dataset.gtsBound = '1';
+      }
+    }
+  }
+
+  // Listener de mensagens do shell
+  window.addEventListener('message', (e) => {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'gtsefaz_projeto_set') {
+      setDados(e.data.dados);
+    } else if (e.data.type === 'gtsefaz_save') {
+      try {
+        if (typeof salvarRascunho === 'function') salvarRascunho();
+        parent.postMessage({ type: 'gtsefaz_saved', mod: MOD }, '*');
+      } catch(err) {}
+    } else if (e.data.type === 'gtsefaz_clear') {
+      try { if (typeof limparDados === 'function') limparDados(); } catch(err) {}
+    }
+  });
+
+  // Torna os campos de identificação somente-leitura quando embarcado: a fonte
+  // única é a tela Início; aqui eles apenas refletem o que vem do shell.
+  function lockIdentFields() {
+    if (!document.getElementById('gts-id-lock-style')) {
+      const st = document.createElement('style');
+      st.id = 'gts-id-lock-style';
+      st.textContent = '.gts-id-locked{background:#F3F4F6 !important;color:#4B5563 !important;cursor:not-allowed}.gts-id-hint{font-size:11px;color:#6B7280;font-style:italic;margin-bottom:8px}';
+      document.head.appendChild(st);
+    }
+    let first = true;
+    for (const k in FIELDS) {
+      const el = getEl(k);
+      if (!el) continue;
+      el.readOnly = true;
+      el.classList.add('gts-id-locked');
+      el.title = 'Sincronizado da tela Início — edite por lá';
+      if (first && el.parentNode && !el.parentNode.querySelector('.gts-id-hint')) {
+        const hint = document.createElement('div');
+        hint.className = 'gts-id-hint';
+        hint.textContent = '🔒 Identificação sincronizada da tela Início. Para alterar, edite na aba Início.';
+        el.parentNode.insertBefore(hint, el.parentNode.firstChild);
+        first = false;
+      }
+    }
+  }
+
+  // Inicialização: aguarda DOM dos campos
+  function init() {
+    bindFields();
+    lockIdentFields();
+    try { parent.postMessage({ type: 'gtsefaz_projeto_request', mod: MOD }, '*'); } catch(e) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
