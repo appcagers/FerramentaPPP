@@ -10,7 +10,7 @@ Conjunto de instrumentos de apoio à instrução de processos de **Parcerias Pú
 
 ## Acesso
 
-🔗 **Acesse em:** (https://brunodipe1407.github.io/Ferramenta-PPPs/)
+🔗 **Acesse em:** (https://appcagers.github.io/FerramentaPPP//)
 
 A ferramenta roda inteiramente no navegador. Não há login, não há servidor de aplicação, não há banco de dados.
 
